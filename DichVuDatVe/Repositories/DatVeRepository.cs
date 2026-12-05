@@ -93,6 +93,12 @@ namespace DichVuDatVe.Repositories
             await _context.SaveChangesAsync();
         }
 
+        public async Task DeleteAsync(DatVe datVe)
+        {
+            _context.DatVes.Remove(datVe);
+            await _context.SaveChangesAsync();
+        }
+
         public async Task UpdateGheSuatChieusAsync(List<GheSuatChieu> ghes)
         {
             _context.GheSuatChieus.UpdateRange(ghes);

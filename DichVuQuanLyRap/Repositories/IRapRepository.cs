@@ -10,6 +10,7 @@ namespace DichVuQuanLyRap.Repositories
         Task UpdateRapAsync(RapChieu rap);
         Task DeleteRapAsync(int maRap);
 
+        Task<IEnumerable<PhongChieu>> GetAllPhongChieuAsync();
         Task<IEnumerable<PhongChieu>> GetPhongChieuByRapAsync(int maRap);
         Task<PhongChieu?> GetPhongChieuByIdAsync(int maPhong);
         Task<PhongChieu> AddPhongChieuAsync(PhongChieu phong);

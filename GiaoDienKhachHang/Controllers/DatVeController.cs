@@ -1,30 +1,28 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
-using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class DatVeController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public DatVeController(CustomerDbContext context)
+        public DatVeController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         // Bước 1: Chọn rạp
         public async Task<IActionResult> ChonRap(int? maPhim)
         {
-            var raps = await _context.RapChieus
+            var raps = (await _gateway.GetRapsAsync())
                 .Where(r => r.TrangThai)
                 .OrderBy(r => r.TenRap)
-                .ToListAsync();
+                .ToList();
 
             if (maPhim.HasValue)
             {
-                ViewBag.Phim = await _context.Phims.FindAsync(maPhim.Value);
+                ViewBag.Phim = await _gateway.GetPhimByIdAsync(maPhim.Value);
             }
 
             ViewBag.SelectedPhim = maPhim;
@@ -36,22 +34,21 @@ namespace GiaoDienKhachHang.Controllers
         {
             var targetNgay = ngayChieu?.Date ?? DateTime.Today;
 
-            var query = _context.SuatChieus
-                .Include(s => s.Phim)
-                .Include(s => s.PhongChieu)
-                .ThenInclude(pc => pc!.RapChieu)
-                .Where(s => s.TrangThai == "DangMoBan");
+            var suatChieus = await _gateway.GetSuatChieusAsync(maPhim: maPhim, trangThai: "DangMoBan");
+            if (maRap.HasValue)
+            {
+                suatChieus = suatChieus
+                    .Where(s => s.PhongChieu != null && s.PhongChieu.MaRap == maRap.Value)
+                    .ToList();
+            }
 
-            if (maPhim.HasValue) query = query.Where(s => s.MaPhim == maPhim.Value);
-            if (maRap.HasValue) query = query.Where(s => s.PhongChieu!.MaRap == maRap.Value);
-
-            var suatChieus = await query
+            suatChieus = suatChieus
                 .OrderBy(s => s.NgayChieu)
                 .ThenBy(s => s.GioBatDau)
-                .ToListAsync();
+                .ToList();
 
-            ViewBag.Phims = await _context.Phims.Where(p => p.TrangThai == "DangChieu").ToListAsync();
-            ViewBag.Raps = await _context.RapChieus.Where(r => r.TrangThai).ToListAsync();
+            ViewBag.Phims = await _gateway.GetPhimsAsync("DangChieu");
+            ViewBag.Raps = (await _gateway.GetRapsAsync()).Where(r => r.TrangThai).ToList();
             ViewBag.SelectedPhim = maPhim;
             ViewBag.SelectedRap = maRap;
             ViewBag.SelectedNgay = targetNgay;
@@ -62,14 +59,7 @@ namespace GiaoDienKhachHang.Controllers
         // Bước 3: Chọn ghế
         public async Task<IActionResult> ChonGhe(int id)
         {
-            var suatChieu = await _context.SuatChieus
-                .Include(s => s.Phim)
-                .Include(s => s.PhongChieu)
-                .ThenInclude(pc => pc!.RapChieu)
-                .Include(s => s.GheSuatChieus)
-                .ThenInclude(gs => gs.GheNgoi)
-                .FirstOrDefaultAsync(s => s.MaSuatChieu == id);
-
+            var suatChieu = await _gateway.GetSuatChieuByIdAsync(id, includeGhe: true);
             if (suatChieu == null) return NotFound();
 
             return View(suatChieu);
@@ -79,12 +69,7 @@ namespace GiaoDienKhachHang.Controllers
         [HttpGet]
         public async Task<IActionResult> XacNhanDatVe(int id, string gheIds)
         {
-            var suatChieu = await _context.SuatChieus
-                .Include(s => s.Phim)
-                .Include(s => s.PhongChieu)
-                .ThenInclude(pc => pc!.RapChieu)
-                .FirstOrDefaultAsync(s => s.MaSuatChieu == id);
-
+            var suatChieu = await _gateway.GetSuatChieuByIdAsync(id, includeGhe: false);
             if (suatChieu == null) return NotFound();
 
             var idList = (gheIds ?? "")
@@ -99,28 +84,24 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction(nameof(ChonGhe), new { id });
             }
 
-            var ghes = await _context.GheSuatChieus
-                .Include(g => g.GheNgoi)
-                .Where(g => idList.Contains(g.MaGheSuatChieu))
-                .ToListAsync();
+            var allGhes = await _gateway.GetGheSuatChieuBySuatAsync(id);
+            var ghes = allGhes.Where(g => idList.Contains(g.MaGheSuatChieu)).ToList();
 
             ViewBag.SuatChieu = suatChieu;
             ViewBag.SelectedGhes = ghes;
             ViewBag.TongTien = ghes.Sum(g => g.GiaVe);
             ViewBag.GheIds = string.Join(",", idList);
 
-            // Kiểm tra thông tin người dùng đang đăng nhập
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
             if (maNguoiDung.HasValue)
             {
-                var user = await _context.NguoiDungs.FindAsync(maNguoiDung.Value);
-                ViewBag.CurrentUser = user;
+                ViewBag.CurrentUser = await _gateway.GetNguoiDungByIdAsync(maNguoiDung.Value);
             }
 
             return View();
         }
 
-        // Bước 5: Thực hiện tạo đơn đặt vé
+        // Bước 5: Thực hiện tạo đơn đặt vé qua Dịch vụ Đặt vé
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> TaoDonDatVe(int maSuatChieu, string gheIds, string hoTen, string email, string? soDienThoai)
@@ -137,77 +118,41 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
             }
 
-            var ghes = await _context.GheSuatChieus
-                .Include(g => g.GheNgoi)
-                .Where(g => idList.Contains(g.MaGheSuatChieu))
-                .ToListAsync();
-
-            // Kiểm tra ghế có bị trùng đặt
-            var unavailable = ghes.Where(g => g.TrangThai != "Trong").ToList();
-            if (unavailable.Any())
-            {
-                var names = string.Join(", ", unavailable.Select(u => $"{u.GheNgoi?.HangGhe}{u.GheNgoi?.SoGhe}"));
-                TempData["Error"] = $"Rất tiếc! Ghế {names} vừa có người khác giữ chỗ hoặc đặt. Vui lòng chọn ghế khác.";
-                return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
-            }
-
-            // Xác định người dùng đặt vé
             int maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung") ?? 0;
             if (maNguoiDung == 0)
             {
-                // Tìm kiếm tài khoản qua email hoặc tự động tạo tài khoản khách
-                var existingUser = await _context.NguoiDungs.FirstOrDefaultAsync(u => u.Email == email);
+                var normalizedEmail = string.IsNullOrWhiteSpace(email)
+                    ? $"khach_{DateTime.Now.Ticks}@cinebooking.vn"
+                    : email.Trim();
+
+                var users = await _gateway.GetNguoiDungsAsync();
+                var existingUser = users.FirstOrDefault(u => u.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase));
                 if (existingUser != null)
                 {
                     maNguoiDung = existingUser.MaNguoiDung;
                 }
                 else
                 {
-                    var newUser = new NguoiDung
+                    var guestName = string.IsNullOrWhiteSpace(hoTen) ? "Khách hàng" : hoTen.Trim();
+                    var reg = await _gateway.DangKyAsync(guestName, normalizedEmail, "123456", soDienThoai?.Trim());
+                    if (!reg.Success || reg.Data == null)
                     {
-                        HoTen = string.IsNullOrWhiteSpace(hoTen) ? "Khách hàng" : hoTen,
-                        Email = string.IsNullOrWhiteSpace(email) ? $"khach_{DateTime.Now.Ticks}@cinebooking.vn" : email,
-                        MatKhau = "123456",
-                        SoDienThoai = soDienThoai,
-                        VaiTro = "KhachHang",
-                        NgayTao = DateTime.Now,
-                        TrangThai = true
-                    };
-                    _context.NguoiDungs.Add(newUser);
-                    await _context.SaveChangesAsync();
-                    maNguoiDung = newUser.MaNguoiDung;
+                        TempData["Error"] = reg.ErrorMessage ?? "Không thể khởi tạo thông tin khách đặt vé.";
+                        return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
+                    }
+                    maNguoiDung = reg.Data.MaNguoiDung;
                 }
             }
 
-            // Tạo đơn đặt vé mới
-            var donDatVe = new DatVe
+            var booking = await _gateway.TaoDonDatVeAsync(maNguoiDung, maSuatChieu, idList);
+            if (!booking.Success || booking.Data == null)
             {
-                MaNguoiDung = maNguoiDung,
-                MaSuatChieu = maSuatChieu,
-                NgayDat = DateTime.Now,
-                TongTien = ghes.Sum(g => g.GiaVe),
-                TrangThai = "ChoThanhToan"
-            };
-
-            foreach (var g in ghes)
-            {
-                donDatVe.ChiTietDatVes.Add(new ChiTietDatVe
-                {
-                    MaGheSuatChieu = g.MaGheSuatChieu,
-                    DonGia = g.GiaVe
-                });
-
-                // Đổi trạng thái sang giữ chỗ
-                g.TrangThai = "DangGiu";
-                g.ThoiGianHetHan = DateTime.Now.AddMinutes(10);
+                TempData["Error"] = booking.ErrorMessage ?? "Không thể tạo đơn đặt vé. Vui lòng thử lại.";
+                return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
             }
 
-            _context.DatVes.Add(donDatVe);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = $"🎉 Đặt vé thành công! Mã đơn đặt vé: #{donDatVe.MaDatVe}. Vui lòng thanh toán trong vòng 10 phút.";
-            return RedirectToAction("Index", "ThanhToan", new { maDatVe = donDatVe.MaDatVe });
+            TempData["Success"] = $"🎉 Đặt vé thành công! Mã đơn đặt vé: #{booking.Data.MaDatVe}. Vui lòng thanh toán trong vòng 10 phút.";
+            return RedirectToAction("Index", "ThanhToan", new { maDatVe = booking.Data.MaDatVe });
         }
     }
 }
-

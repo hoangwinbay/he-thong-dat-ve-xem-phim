@@ -1,75 +1,68 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
 using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class ThongBaoController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public ThongBaoController(CustomerDbContext context)
+        public ThongBaoController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         // GET: /ThongBao
         public async Task<IActionResult> Index(string? loc, string? email)
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-
-            var query = _context.ThongBaos
-                .Include(tb => tb.NguoiDung)
-                .AsQueryable();
+            List<ThongBao> notifications;
 
             if (maNguoiDung.HasValue)
             {
-                query = query.Where(tb => tb.MaNguoiDung == maNguoiDung.Value);
+                notifications = await _gateway.GetThongBaosByNguoiDungAsync(maNguoiDung.Value);
             }
             else if (!string.IsNullOrWhiteSpace(email))
             {
-                query = query.Where(tb => tb.NguoiDung != null && tb.NguoiDung.Email == email.Trim());
+                var all = await _gateway.GetThongBaosAsync();
+                notifications = all
+                    .Where(tb => tb.NguoiDung != null && tb.NguoiDung.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList();
                 ViewBag.Email = email;
             }
             else
             {
-                // Mặc định lấy danh sách thông báo hệ thống gần nhất
-                query = query.Take(20);
+                notifications = (await _gateway.GetThongBaosAsync()).Take(20).ToList();
             }
 
             if (loc == "chuadoc")
             {
-                query = query.Where(tb => !tb.DaDoc);
+                notifications = notifications.Where(tb => !tb.DaDoc).ToList();
             }
             else if (loc == "dadoc")
             {
-                query = query.Where(tb => tb.DaDoc);
+                notifications = notifications.Where(tb => tb.DaDoc).ToList();
             }
 
             ViewBag.Loc = loc ?? "tatca";
-            var notifications = await query.OrderByDescending(tb => tb.NgayGui).ToListAsync();
-            return View(notifications);
+            return View(notifications.OrderByDescending(tb => tb.NgayGui).ToList());
         }
 
         // GET: /ThongBao/ChiTiet/5
         public async Task<IActionResult> ChiTiet(int id)
         {
-            var item = await _context.ThongBaos
-                .Include(tb => tb.NguoiDung)
-                .FirstOrDefaultAsync(tb => tb.MaThongBao == id);
-
+            var item = await _gateway.GetThongBaoByIdAsync(id);
             if (item == null)
             {
                 TempData["Error"] = "Không tìm thấy thông báo.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Đánh dấu đã đọc
             if (!item.DaDoc)
             {
+                await _gateway.DanhDauDaDocAsync(id);
                 item.DaDoc = true;
-                await _context.SaveChangesAsync();
             }
 
             return View(item);
@@ -80,13 +73,7 @@ namespace GiaoDienKhachHang.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DanhDauDaDoc(int id)
         {
-            var item = await _context.ThongBaos.FindAsync(id);
-            if (item != null && !item.DaDoc)
-            {
-                item.DaDoc = true;
-                await _context.SaveChangesAsync();
-            }
-
+            await _gateway.DanhDauDaDocAsync(id);
             return RedirectToAction(nameof(Index));
         }
 
@@ -96,20 +83,19 @@ namespace GiaoDienKhachHang.Controllers
         public async Task<IActionResult> DanhDauTatCaDaDoc()
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            var query = _context.ThongBaos.Where(tb => !tb.DaDoc);
-
             if (maNguoiDung.HasValue)
             {
-                query = query.Where(tb => tb.MaNguoiDung == maNguoiDung.Value);
+                await _gateway.DanhDauTatCaDaDocAsync(maNguoiDung.Value);
             }
-
-            var unreadList = await query.ToListAsync();
-            foreach (var item in unreadList)
+            else
             {
-                item.DaDoc = true;
+                var unreadList = await _gateway.GetThongBaosAsync(daDoc: false);
+                foreach (var item in unreadList)
+                {
+                    await _gateway.DanhDauDaDocAsync(item.MaThongBao);
+                }
             }
 
-            await _context.SaveChangesAsync();
             TempData["Success"] = "Đã đánh dấu tất cả thông báo là đã đọc!";
             return RedirectToAction(nameof(Index));
         }
@@ -119,14 +105,16 @@ namespace GiaoDienKhachHang.Controllers
         public async Task<IActionResult> LaySoLuongChuaDoc()
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            var query = _context.ThongBaos.Where(tb => !tb.DaDoc);
-
+            int count;
             if (maNguoiDung.HasValue)
             {
-                query = query.Where(tb => tb.MaNguoiDung == maNguoiDung.Value);
+                count = await _gateway.DemThongBaoChuaDocAsync(maNguoiDung.Value);
+            }
+            else
+            {
+                count = (await _gateway.GetThongBaosAsync(daDoc: false)).Count;
             }
 
-            var count = await query.CountAsync();
             return Json(new { count });
         }
     }

@@ -1,17 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
-using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class TaiKhoanController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public TaiKhoanController(CustomerDbContext context)
+        public TaiKhoanController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         [HttpGet]
@@ -32,17 +30,15 @@ namespace GiaoDienKhachHang.Controllers
                 return View();
             }
 
-            var user = await _context.NguoiDungs
-                .FirstOrDefaultAsync(u => u.Email == email && u.MatKhau == matKhau && u.TrangThai);
-
-            if (user == null)
+            var res = await _gateway.DangNhapAsync(email.Trim(), matKhau);
+            if (!res.Success || res.Data == null)
             {
-                ViewBag.Error = "Email hoặc mật khẩu không chính xác, hoặc tài khoản đã bị khóa.";
+                ViewBag.Error = res.ErrorMessage ?? "Email hoặc mật khẩu không chính xác, hoặc tài khoản đã bị khóa.";
                 ViewBag.ReturnUrl = returnUrl;
                 return View();
             }
 
-            // Lưu session
+            var user = res.Data;
             HttpContext.Session.SetInt32("MaNguoiDung", user.MaNguoiDung);
             HttpContext.Session.SetString("HoTen", user.HoTen);
             HttpContext.Session.SetString("Email", user.Email);
@@ -74,28 +70,14 @@ namespace GiaoDienKhachHang.Controllers
                 return View();
             }
 
-            var exists = await _context.NguoiDungs.AnyAsync(u => u.Email == email);
-            if (exists)
+            var res = await _gateway.DangKyAsync(hoTen.Trim(), email.Trim(), matKhau, soDienThoai?.Trim());
+            if (!res.Success || res.Data == null)
             {
-                ViewBag.Error = "Email này đã được sử dụng. Vui lòng chọn email khác.";
+                ViewBag.Error = res.ErrorMessage ?? "Không thể đăng ký tài khoản.";
                 return View();
             }
 
-            var user = new NguoiDung
-            {
-                HoTen = hoTen.Trim(),
-                Email = email.Trim(),
-                MatKhau = matKhau,
-                SoDienThoai = soDienThoai?.Trim(),
-                VaiTro = "KhachHang",
-                NgayTao = DateTime.Now,
-                TrangThai = true
-            };
-
-            _context.NguoiDungs.Add(user);
-            await _context.SaveChangesAsync();
-
-            // Tự động đăng nhập
+            var user = res.Data;
             HttpContext.Session.SetInt32("MaNguoiDung", user.MaNguoiDung);
             HttpContext.Session.SetString("HoTen", user.HoTen);
             HttpContext.Session.SetString("Email", user.Email);
@@ -121,7 +103,7 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction("DangNhap", new { returnUrl = Url.Action("ThongTinCaNhan", "TaiKhoan") });
             }
 
-            var user = await _context.NguoiDungs.FindAsync(maNguoiDung.Value);
+            var user = await _gateway.GetNguoiDungByIdAsync(maNguoiDung.Value);
             if (user == null) return NotFound();
 
             return View(user);
@@ -134,14 +116,14 @@ namespace GiaoDienKhachHang.Controllers
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
             if (!maNguoiDung.HasValue) return RedirectToAction("DangNhap");
 
-            var user = await _context.NguoiDungs.FindAsync(maNguoiDung.Value);
-            if (user == null) return NotFound();
+            var res = await _gateway.CapNhatNguoiDungAsync(maNguoiDung.Value, hoTen.Trim(), soDienThoai?.Trim());
+            if (!res.Success)
+            {
+                TempData["Error"] = res.ErrorMessage ?? "Không thể cập nhật thông tin.";
+                return RedirectToAction("ThongTinCaNhan");
+            }
 
-            user.HoTen = hoTen.Trim();
-            user.SoDienThoai = soDienThoai?.Trim();
-            await _context.SaveChangesAsync();
-
-            HttpContext.Session.SetString("HoTen", user.HoTen);
+            HttpContext.Session.SetString("HoTen", hoTen.Trim());
             TempData["Success"] = "Cập nhật thông tin thành công!";
             return RedirectToAction("ThongTinCaNhan");
         }
@@ -152,15 +134,6 @@ namespace GiaoDienKhachHang.Controllers
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
             if (!maNguoiDung.HasValue) return RedirectToAction("DangNhap");
-
-            var user = await _context.NguoiDungs.FindAsync(maNguoiDung.Value);
-            if (user == null) return NotFound();
-
-            if (user.MatKhau != matKhauCu)
-            {
-                TempData["Error"] = "Mật khẩu hiện tại không đúng.";
-                return RedirectToAction("ThongTinCaNhan");
-            }
 
             if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Length < 6)
             {
@@ -174,12 +147,15 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction("ThongTinCaNhan");
             }
 
-            user.MatKhau = matKhauMoi;
-            await _context.SaveChangesAsync();
+            var res = await _gateway.DoiMatKhauAsync(maNguoiDung.Value, matKhauCu, matKhauMoi);
+            if (!res.Success)
+            {
+                TempData["Error"] = res.ErrorMessage ?? "Mật khẩu hiện tại không đúng.";
+                return RedirectToAction("ThongTinCaNhan");
+            }
 
             TempData["Success"] = "Đổi mật khẩu thành công!";
             return RedirectToAction("ThongTinCaNhan");
         }
     }
 }
-

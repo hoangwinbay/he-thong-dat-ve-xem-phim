@@ -1,22 +1,824 @@
-html {
-  font-size: 14px;
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap');
+
+/* ==========================================================================
+   BETA CINEMAS EXACT REVERSED CSS WITH BOLD DEEP PINK (#D81B60) THEME
+   Reconstructed directly from https://betacinemas.vn/ DOM & CSS
+   Primary Brand Color: #D81B60 (replacing Beta Blue #005198)
+   Typography: Montserrat
+   ========================================================================== */
+
+:root {
+    --beta-font: 'Montserrat', sans-serif;
+    --bs-font-sans-serif: var(--beta-font) !important;
+    --bs-body-font-family: var(--beta-font) !important;
+
+    /* Bold Deep Pink (Màu hồng đậm) */
+    --beta-pink: #d81b60;
+    --beta-pink-hover: #ad1457;
+    --beta-pink-dark: #c2185b;
+    --beta-pink-darker: #880e4f;
+    --beta-pink-light: #ec407a;
+    --beta-pink-subtle: #fce4ec;
+    --beta-pink-border: #f48fb1;
+
+    /* Neutral & Background */
+    --beta-bg: #f8f8f8;
+    --beta-card-bg: #ffffff;
+    --beta-text: #333333;
+    --beta-text-muted: #666666;
+    --beta-border: #e5e5e5;
 }
 
-@media (min-width: 768px) {
-  html {
+/* Global Reset with Montserrat */
+html, body {
+    background-color: var(--beta-bg);
+    color: var(--beta-text);
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+*, *::before, *::after {
+    font-family: 'Montserrat', sans-serif;
+    box-sizing: border-box;
+}
+
+/* Preserve icon fonts */
+.bi, [class^="bi-"], [class*=" bi-"], i.bi, .fa, [class^="fa-"] {
+    font-family: "bootstrap-icons" !important;
+}
+
+a {
+    color: var(--beta-pink);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+a:hover {
+    color: var(--beta-pink-hover);
+    text-decoration: none;
+}
+
+.text-pink-bold {
+    color: var(--beta-pink) !important;
+}
+
+.bg-pink-bold {
+    background-color: var(--beta-pink) !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   HEADER STRUCTURE (.main-header, .pre-header, .header)
+   ========================================================================== */
+
+.main-header {
+    width: 100%;
+    z-index: 999;
+}
+
+/* Pre-Header Top Bar */
+.pre-header {
+    background: var(--beta-pink);
+    color: #ffffff;
+    padding: 6px 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.pre-header a {
+    color: #ffffff !important;
+    transition: opacity 0.2s ease;
+}
+
+.pre-header a:hover {
+    opacity: 0.85;
+}
+
+.pre-header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Main White Header Bar */
+.header {
+    background: #ffffff;
+    box-shadow: 0 1px 3px #ddd;
+    border-radius: 0;
+    position: relative;
+    padding: 10px 0;
+}
+
+.header .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+}
+
+/* Brand Logo */
+.site-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.site-logo-badge {
+    background-color: var(--beta-pink);
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    padding: 5px 14px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(216, 27, 96, 0.3);
+}
+
+.site-logo-text {
+    font-size: 22px;
+    font-weight: 800;
+    color: #222222;
+    letter-spacing: 1.5px;
+}
+
+/* Menu Cinema Dropdown Selector */
+.menu-cinema {
+    display: inline-flex;
+    align-items: center;
+}
+
+.menu-cinema-btn {
+    border: 1px solid var(--beta-border);
+    background: #ffffff;
+    color: #333333;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 20px;
+    padding: 7px 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.menu-cinema-btn:hover {
+    border-color: var(--beta-pink);
+    color: var(--beta-pink);
+}
+
+/* Header Navigation (Pull Right) */
+.header-navigation {
+    font: 13.5px 'Montserrat', sans-serif;
+    text-transform: uppercase;
+}
+
+.header-navigation ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.header-navigation > ul > li > a {
+    color: #333333;
+    display: block;
+    padding: 14px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.2s ease;
+}
+
+.header-navigation > ul > li > a:hover,
+.header-navigation > ul > li.active > a {
+    color: var(--beta-pink) !important;
+}
+
+.header-navigation > ul > li.active > a::after,
+.header-navigation > ul > li > a:hover::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    background-color: var(--beta-pink);
+    border-radius: 2px;
+}
+
+/* ==========================================================================
+   CAROUSEL SLIDER BANNER (.page-slider)
+   ========================================================================== */
+
+.page-slider {
+    margin-bottom: 25px;
+    position: relative;
+    background: #000;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.page-slider .carousel-item {
+    height: 480px;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    position: relative;
+}
+
+.page-slider .carousel-caption {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.4) 70%, transparent 100%);
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 40px 20px 30px;
+    text-align: left;
+}
+
+.page-slider .carousel-indicators [data-bs-target] {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin: 0 5px;
+    background-color: rgba(255, 255, 255, 0.5);
+    border: none;
+}
+
+.page-slider .carousel-indicators .active {
+    background-color: var(--beta-pink);
+    width: 28px;
+    border-radius: 6px;
+}
+
+/* ==========================================================================
+   QUICK TICKET BOOKING BAR (Signature Beta Cinemas Bar)
+   ========================================================================== */
+
+.beta-booking-bar {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--beta-border);
+    border-top: 4px solid var(--beta-pink);
+    padding: 20px 24px;
+    margin-bottom: 40px;
+}
+
+.beta-booking-bar-title {
     font-size: 16px;
-  }
+    font-weight: 800;
+    color: var(--beta-pink);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.beta-booking-bar .form-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #666666;
+    margin-bottom: 5px;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+.beta-booking-bar .form-select,
+.beta-booking-bar .form-control {
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    font-size: 13.5px;
+    padding: 8px 12px;
+    height: 42px;
 }
 
-body {
-  margin-bottom: 60px;
+.beta-booking-bar .form-select:focus,
+.beta-booking-bar .form-control:focus {
+    border-color: var(--beta-pink);
+    box-shadow: 0 0 0 3px rgba(216, 27, 96, 0.15);
+}
+
+/* ==========================================================================
+   TABS (.tab-films)
+   ========================================================================== */
+
+.tab-films-wrapper {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.tab-films {
+    display: inline-flex;
+    justify-content: center;
+    border-bottom: 2px solid #e5e5e5;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+    gap: 20px;
+}
+
+.tab-films > li {
+    margin-bottom: -2px;
+}
+
+.tab-films > li > a {
+    color: #666666;
+    display: block;
+    padding: 10px 25px;
+    font-size: 20px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: none;
+    background: transparent;
+    transition: all 0.2s ease;
+}
+
+.tab-films > li > a:hover {
+    color: var(--beta-pink);
+}
+
+.tab-films > li.active {
+    border-bottom: 4px solid var(--beta-pink);
+}
+
+.tab-films > li.active > a {
+    color: var(--beta-pink) !important;
+    background: transparent !important;
+}
+
+/* ==========================================================================
+   FILMS GRID & FILM ITEM (.films-grid, .film-item, .border-radius-20)
+   ========================================================================== */
+
+.films-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+}
+
+@media (max-width: 991px) {
+    .films-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+}
+
+@media (max-width: 575px) {
+    .films-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 15px;
+    }
+}
+
+.film-item {
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--beta-border);
+    padding: 14px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.film-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(216, 27, 96, 0.2);
+}
+
+.border-radius-20 {
+    border-radius: 20px !important;
+}
+
+/* Product Item & Poster Wrapper */
+.product-item {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.product-item.no-padding {
+    padding: 0;
+}
+
+.pi-img-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: #1a1a1a;
+}
+
+.pi-img-wrapper img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 16px;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.pi-img-wrapper div.img-overlay {
+    background: rgba(0, 0, 0, 0.65);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+    z-index: 3;
+}
+
+.film-item:hover .pi-img-wrapper img {
+    transform: scale(1.06);
+}
+
+.film-item:hover .pi-img-wrapper div.img-overlay {
+    display: flex;
+}
+
+/* Age Badge */
+.film-age-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    border-radius: 6px;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    z-index: 2;
+}
+
+/* Format Badge */
+.film-format-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    z-index: 2;
+}
+
+/* Film Info */
+.film-info {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 2px;
+    min-width: 0;
+}
+
+.film-info h3 {
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin: 8px 0 6px 0;
+    line-height: 1.35;
+    height: 40px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    word-break: break-word;
+}
+
+.film-info h3 a {
+    color: #222222;
+}
+
+.film-info h3 a:hover {
+    color: var(--beta-pink);
+}
+
+.film-info ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px 0;
+    font-size: 12.5px;
+    color: var(--beta-text-muted);
+    text-align: center;
+    height: 38px;
+}
+
+.film-info ul li {
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.film-info ul li span.bold {
+    font-weight: 700;
+    color: #444444;
+}
+
+/* Ticket Button (.ticket-button-alt) */
+.ticket-link {
+    display: block;
+    text-decoration: none;
+    margin-top: auto;
+    width: 100%;
+}
+
+.ticket-button-alt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+    border: 0;
+    border-radius: 10px !important;
+    padding: 10px 16px;
+    height: 42px;
+    font-size: 13.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 100%;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(216, 27, 96, 0.25);
+    transition: all 0.2s ease;
+}
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+    border: 0;
+    border-radius: 10px !important;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 100%;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(216, 27, 96, 0.25);
+    transition: all 0.2s ease;
+}
+
+.ticket-button-alt:hover {
+    background-color: var(--beta-pink-hover);
+    box-shadow: 0 5px 15px rgba(216, 27, 96, 0.4);
+    transform: translateY(-1px);
+}
+
+/* Secondary Button */
+.btn-beta-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background-color: #ffffff;
+    color: var(--beta-pink) !important;
+    border: 1px solid var(--beta-pink);
+    border-radius: 10px !important;
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-beta-secondary:hover {
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+}
+
+/* Backward compatibility button aliases */
+.cymbal-button-primary,
+.btn-cinema,
+.btn-beta-pink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+    border: 1px solid var(--beta-pink);
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cymbal-button-primary:hover,
+.btn-cinema:hover,
+.btn-beta-pink:hover {
+    background-color: var(--beta-pink-hover);
+    border-color: var(--beta-pink-hover);
+}
+
+.cymbal-button-secondary,
+.btn-outline-cinema,
+.btn-beta-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background-color: #ffffff;
+    color: var(--beta-pink) !important;
+    border: 1px solid var(--beta-pink);
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cymbal-button-secondary:hover,
+.btn-outline-cinema:hover,
+.btn-beta-outline:hover {
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+}
+
+.btn-boutique-sm,
+.btn-beta-sm {
+    padding: 6px 14px;
+    font-size: 12.5px;
+    border-radius: 6px;
+}
+
+/* ==========================================================================
+   SEAT SELECTION SCREEN & ITEMS
+   ========================================================================== */
+
+.screen-curve {
+    width: 80%;
+    height: 14px;
+    background: linear-gradient(to bottom, var(--beta-pink), transparent);
+    margin: 0 auto 35px auto;
+    border-radius: 50% 50% 0 0;
+    box-shadow: 0 -4px 18px rgba(216, 27, 96, 0.5);
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--beta-pink-darker);
+    line-height: 28px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.seat-item {
+    width: 35px;
+    height: 33px;
+    margin: 3px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+
+.seat-thuong {
+    background: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.seat-thuong:hover:not(.seat-booked):not(.seat-holding) {
+    background: #fce4ec;
+    border-color: var(--beta-pink);
+    transform: scale(1.1);
+}
+
+.seat-vip {
+    background: #fff0f5;
+    color: var(--beta-pink-dark);
+    border: 1px solid var(--beta-pink-border);
+}
+
+.seat-vip:hover:not(.seat-booked):not(.seat-holding) {
+    background: var(--beta-pink-subtle);
+    border-color: var(--beta-pink);
+    transform: scale(1.1);
+}
+
+.seat-doi {
+    background: #fce4ec;
+    color: var(--beta-pink-darker);
+    border: 1px solid var(--beta-pink);
+    width: 76px;
+}
+
+.seat-selected {
+    background: var(--beta-pink) !important;
+    color: #ffffff !important;
+    border-color: var(--beta-pink-dark) !important;
+    box-shadow: 0 2px 10px rgba(216, 27, 96, 0.4);
+    transform: scale(1.1);
+}
+
+.seat-booked {
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    border: 1px solid #cbd5e1 !important;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* ==========================================================================
+   FOOTER (.pre-footer)
+   ========================================================================== */
+
+.pre-footer {
+    background-color: var(--beta-pink);
+    color: #ffffff;
+    padding: 40px 0 25px;
+    margin-top: auto;
+}
+
+.pre-footer .container {
+    padding-top: 10px;
+}
+
+.pre-footer i {
+    color: #ffffff;
+    margin-right: 6px;
+}
+
+.pre-footer a {
+    font-size: 13px;
+    color: #ffffff !important;
+    transition: opacity 0.2s ease;
+}
+
+.pre-footer a:hover {
+    opacity: 0.8;
+}
+
+.pre-footer h2 {
+    color: #ffffff;
+    font-size: 16px;
+    padding: 7px 0;
+    margin: 0 0 15px;
+    text-transform: uppercase;
+    font-weight: 800;
+    border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+    display: inline-block;
+}
+
+.pre-footer ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.pre-footer ul li {
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.pre-footer-bottom {
+    background-color: var(--beta-pink-darker);
+    color: rgba(255, 255, 255, 0.8);
+    padding: 16px 0;
+    font-size: 12.5px;
+    text-align: center;
 }

@@ -90,6 +90,70 @@ namespace DichVuQuanLyPhim.Services
             return true;
         }
 
+        public async Task<IEnumerable<TheLoaiDTO>> GetAllTheLoaiAsync()
+        {
+            var list = await _repository.GetAllTheLoaiAsync();
+            return list.Select(t => new TheLoaiDTO
+            {
+                MaTheLoai = t.MaTheLoai,
+                TenTheLoai = t.TenTheLoai,
+                SoLuongPhim = t.PhimTheLoais.Count
+            });
+        }
+
+        public async Task<TheLoaiDTO?> GetTheLoaiByIdAsync(int id)
+        {
+            var t = await _repository.GetTheLoaiByIdAsync(id);
+            return t == null ? null : new TheLoaiDTO
+            {
+                MaTheLoai = t.MaTheLoai,
+                TenTheLoai = t.TenTheLoai,
+                SoLuongPhim = t.PhimTheLoais.Count
+            };
+        }
+
+        public async Task<TheLoaiDTO> ThemTheLoaiAsync(ThemCapNhatTheLoaiDTO dto)
+        {
+            var ten = dto.TenTheLoai.Trim();
+            if (await _repository.ExistsTheLoaiByNameAsync(ten))
+            {
+                throw new InvalidOperationException("Thể loại này đã tồn tại.");
+            }
+
+            var created = await _repository.AddTheLoaiAsync(new TheLoai { TenTheLoai = ten });
+            return new TheLoaiDTO
+            {
+                MaTheLoai = created.MaTheLoai,
+                TenTheLoai = created.TenTheLoai,
+                SoLuongPhim = 0
+            };
+        }
+
+        public async Task<bool> CapNhatTheLoaiAsync(int id, ThemCapNhatTheLoaiDTO dto)
+        {
+            var existing = await _repository.GetTheLoaiByIdAsync(id);
+            if (existing == null) return false;
+
+            var ten = dto.TenTheLoai.Trim();
+            if (await _repository.ExistsTheLoaiByNameAsync(ten, id))
+            {
+                throw new InvalidOperationException("Thể loại này đã tồn tại.");
+            }
+
+            existing.TenTheLoai = ten;
+            await _repository.UpdateTheLoaiAsync(existing);
+            return true;
+        }
+
+        public async Task<bool> XoaTheLoaiAsync(int id)
+        {
+            var existing = await _repository.GetTheLoaiByIdAsync(id);
+            if (existing == null) return false;
+
+            await _repository.DeleteTheLoaiAsync(id);
+            return true;
+        }
+
         private static ThongTinPhimDTO MapToDTO(Phim p)
         {
             return new ThongTinPhimDTO
@@ -107,7 +171,11 @@ namespace DichVuQuanLyPhim.Services
                 Poster = p.Poster,
                 Trailer = p.Trailer,
                 TrangThai = p.TrangThai,
-                TheLoai = p.PhimTheLoais.Select(pt => pt.TheLoai?.TenTheLoai ?? "").Where(t => !string.IsNullOrEmpty(t)).ToList()
+                TheLoai = p.PhimTheLoais.Select(pt => pt.TheLoai?.TenTheLoai ?? "").Where(t => !string.IsNullOrEmpty(t)).ToList(),
+                TheLoais = p.PhimTheLoais
+                    .Where(pt => pt.TheLoai != null)
+                    .Select(pt => new TheLoaiSimpleDTO { MaTheLoai = pt.MaTheLoai, TenTheLoai = pt.TheLoai!.TenTheLoai })
+                    .ToList()
             };
         }
     }

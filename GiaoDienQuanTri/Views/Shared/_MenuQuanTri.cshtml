@@ -1,58 +1,44 @@
-<div class="list-group list-group-flush shadow-sm rounded-3">
-    <div class="list-group-item bg-dark text-white fw-bold py-3">
-        <i class="bi bi-grid-fill me-2"></i> MENU QUẢN TRỊ
+@{
+    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<div class="admin-sidebar">
+    <div class="admin-sidebar-header">
+        <i class="bi bi-shield-lock-fill me-2"></i>QUẢN TRỊ
     </div>
-    <a asp-controller="TrangChu" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-speedometer2 me-2 text-primary"></i> Tổng quan hệ thống
-    </a>
-    
-    <div class="list-group-item bg-light text-muted small fw-bold text-uppercase py-2">
-        5 Dịch vụ cốt lõi
-    </div>
-    <a asp-controller="QuanLyNguoiDung" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-people-fill me-2 text-success"></i> 1. Quản lý người dùng
-    </a>
-    <a asp-controller="QuanLyPhim" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-film me-2 text-danger"></i> 2. Quản lý phim
-    </a>
-    <a asp-controller="QuanLyTheLoai" asp-action="Index" class="list-group-item list-group-item-action py-2 ps-4">
-        <i class="bi bi-tags me-2 text-warning"></i> Thể loại phim
-    </a>
-    <a asp-controller="QuanLyRap" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-building me-2 text-info"></i> 3. Quản lý cụm rạp
-    </a>
-    <a asp-controller="QuanLyPhongChieu" asp-action="Index" class="list-group-item list-group-item-action py-2 ps-4">
-        <i class="bi bi-door-open me-2 text-secondary"></i> Phòng chiếu phim
-    </a>
-    <a asp-controller="QuanLySuatChieu" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-calendar-event me-2 text-warning"></i> 4. Quản lý suất chiếu
-    </a>
-    <a asp-controller="QuanLyGhe" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-square me-2 text-purple" style="color: #6f42c1;"></i> 5. Quản lý sơ đồ ghế
+
+    <a asp-controller="TrangChu" asp-action="Index"
+       class="admin-sidebar-link @(currentCtrl == "TrangChu" ? "active" : "")">
+        <i class="bi bi-speedometer2"></i><span>Tổng quan</span>
     </a>
 
-    <div class="list-group-item bg-light text-muted small fw-bold text-uppercase py-2">
-        Dịch vụ nghiệp vụ vé
-    </div>
-    <a asp-controller="QuanLyDatVe" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-ticket-perforated-fill me-2 text-danger"></i> 6. Quản lý đặt vé
+    <div class="admin-sidebar-group">Phim</div>
+    <a asp-controller="QuanLyPhim" asp-action="Index"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyPhim" && currentAction == "Index" ? "active" : "")">
+        <i class="bi bi-collection-play-fill"></i><span>Danh sách</span>
     </a>
-    <a asp-controller="QuanLyThanhToan" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-credit-card-2-front-fill me-2 text-success"></i> 7. Quản lý thanh toán
+    <a asp-controller="QuanLyPhim" asp-action="Them"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyPhim" && currentAction == "Them" ? "active" : "")">
+        <i class="bi bi-cloud-arrow-down-fill"></i><span>Thêm phim</span>
     </a>
-    <a asp-controller="QuanLyVe" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-qr-code-scan me-2 text-warning"></i> 8. Quản lý vé điện tử
+    <a asp-controller="QuanLyTheLoai" asp-action="Index"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyTheLoai" ? "active" : "")">
+        <i class="bi bi-tags-fill"></i><span>Thể loại</span>
     </a>
-    <a asp-controller="QuanLyVe" asp-action="SoatVe" class="list-group-item list-group-item-action py-2 ps-4">
-        <i class="bi bi-upc-scan me-2 text-primary"></i> Quầy soát vé & Check-in
+
+    <div class="admin-sidebar-group">Người dùng</div>
+    <a asp-controller="QuanLyNguoiDung" asp-action="Index"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Index" ? "active" : "")">
+        <i class="bi bi-people-fill"></i><span>Danh sách</span>
     </a>
-    <a asp-controller="QuanLyThongBao" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-bell-fill me-2 text-info"></i> 9. Quản lý thông báo
+    <a asp-controller="QuanLyNguoiDung" asp-action="Them"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Them" ? "active" : "")">
+        <i class="bi bi-person-plus-fill"></i><span>Thêm mới</span>
     </a>
-    <a asp-controller="QuanLyThongBao" asp-action="TaoMoi" class="list-group-item list-group-item-action py-2 ps-4">
-        <i class="bi bi-send me-2 text-secondary"></i> Soạn & Gửi thông báo
-    </a>
-    <a asp-controller="QuanLyDanhGia" asp-action="Index" class="list-group-item list-group-item-action py-2">
-        <i class="bi bi-star-half me-2 text-warning"></i> 10. Quản lý đánh giá phim
+
+    <div class="admin-sidebar-group">Khách hàng</div>
+    <a href="http://localhost:5254" target="_blank" class="admin-sidebar-link fw-semibold">
+        <i class="bi bi-box-arrow-up-right"></i><span>Web Đặt Vé</span>
     </a>
 </div>

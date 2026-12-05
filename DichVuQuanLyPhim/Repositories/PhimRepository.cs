@@ -88,6 +88,54 @@ namespace DichVuQuanLyPhim.Repositories
         {
             await _context.SaveChangesAsync();
         }
+
+        public async Task<IEnumerable<TheLoai>> GetAllTheLoaiAsync()
+        {
+            return await _context.TheLoais
+                .Include(t => t.PhimTheLoais)
+                .OrderBy(t => t.TenTheLoai)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<TheLoai?> GetTheLoaiByIdAsync(int id)
+        {
+            return await _context.TheLoais
+                .Include(t => t.PhimTheLoais)
+                .FirstOrDefaultAsync(t => t.MaTheLoai == id);
+        }
+
+        public async Task<bool> ExistsTheLoaiByNameAsync(string tenTheLoai, int? excludeId = null)
+        {
+            var normalized = tenTheLoai.Trim();
+            return await _context.TheLoais.AnyAsync(t =>
+                t.TenTheLoai == normalized && (!excludeId.HasValue || t.MaTheLoai != excludeId.Value));
+        }
+
+        public async Task<TheLoai> AddTheLoaiAsync(TheLoai theLoai)
+        {
+            await _context.TheLoais.AddAsync(theLoai);
+            await _context.SaveChangesAsync();
+            return theLoai;
+        }
+
+        public async Task UpdateTheLoaiAsync(TheLoai theLoai)
+        {
+            _context.TheLoais.Update(theLoai);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteTheLoaiAsync(int id)
+        {
+            var tl = await _context.TheLoais.FindAsync(id);
+            if (tl != null)
+            {
+                var links = await _context.PhimTheLoais.Where(pt => pt.MaTheLoai == id).ToListAsync();
+                _context.PhimTheLoais.RemoveRange(links);
+                _context.TheLoais.Remove(tl);
+                await _context.SaveChangesAsync();
+            }
+        }
     }
 }
 

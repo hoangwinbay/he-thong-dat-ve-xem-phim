@@ -1,87 +1,67 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
+using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class LichSuDatVeController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public LichSuDatVeController(CustomerDbContext context)
+        public LichSuDatVeController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         public async Task<IActionResult> Index(string? emailTraCuu)
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-
-            var query = _context.DatVes
-                .Include(dv => dv.NguoiDung)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.Phim)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.PhongChieu)
-                        .ThenInclude(pc => pc!.RapChieu)
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                        .ThenInclude(gsc => gsc!.GheNgoi)
-                .AsQueryable();
+            List<DatVe> donDatVes;
 
             if (maNguoiDung.HasValue)
             {
-                query = query.Where(dv => dv.MaNguoiDung == maNguoiDung.Value);
+                donDatVes = await _gateway.GetDatVesByNguoiDungAsync(maNguoiDung.Value);
             }
             else if (!string.IsNullOrWhiteSpace(emailTraCuu))
             {
-                query = query.Where(dv => dv.NguoiDung != null && dv.NguoiDung.Email == emailTraCuu.Trim());
+                var all = await _gateway.GetDatVesAsync();
+                donDatVes = all
+                    .Where(dv => dv.NguoiDung != null && dv.NguoiDung.Email.Equals(emailTraCuu.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList();
                 ViewBag.EmailTraCuu = emailTraCuu;
             }
             else
             {
-                // Mặc định lấy các đơn gần nhất để khách hàng theo dõi ngay sau khi vừa đặt
-                query = query.Take(10);
+                donDatVes = (await _gateway.GetDatVesAsync()).Take(10).ToList();
             }
 
-            var donDatVes = await query.OrderByDescending(dv => dv.NgayDat).ToListAsync();
-            return View(donDatVes);
+            return View(donDatVes.OrderByDescending(dv => dv.NgayDat).ToList());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> HuyDon(int id)
         {
-            var donDatVe = await _context.DatVes
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                .FirstOrDefaultAsync(dv => dv.MaDatVe == id);
-
-            if (donDatVe == null)
+            var datVe = await _gateway.GetDatVeByIdAsync(id);
+            if (datVe == null)
             {
                 TempData["Error"] = "Không tìm thấy đơn đặt vé cần hủy.";
                 return RedirectToAction(nameof(Index));
             }
 
-            if (donDatVe.TrangThai != "ChoThanhToan")
+            if (datVe.TrangThai != "ChoThanhToan")
             {
                 TempData["Error"] = "Chỉ có thể hủy đơn đặt vé đang ở trạng thái 'Chờ thanh toán'.";
                 return RedirectToAction(nameof(Index));
             }
 
-            donDatVe.TrangThai = "DaHuy";
-
-            // Giải phóng các ghế về trạng thái Trong
-            foreach (var ct in donDatVe.ChiTietDatVes)
+            var res = await _gateway.HuyDonDatVeAsync(id);
+            if (!res.Success)
             {
-                if (ct.GheSuatChieu != null)
-                {
-                    ct.GheSuatChieu.TrangThai = "Trong";
-                    ct.GheSuatChieu.ThoiGianHetHan = null;
-                }
+                TempData["Error"] = res.ErrorMessage ?? "Không thể hủy đơn đặt vé.";
+                return RedirectToAction(nameof(Index));
             }
 
-            await _context.SaveChangesAsync();
             TempData["Success"] = $"Đã hủy thành công đơn đặt vé #{id} và giải phóng ghế.";
             return RedirectToAction(nameof(Index));
         }

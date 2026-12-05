@@ -1,13 +1,15 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using GiaoDienQuanTri.Data;
+using GiaoDienQuanTri.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Cấu hình Database Context kết nối SQL Server ADMIN-PC
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<AdminDbContext>(options =>
-    options.UseSqlServer(connectionString));
+// Cấu hình HTTP Client gọi tới API Gateway (CongKetNoiAPI) theo kiến trúc SOA
+builder.Services.AddHttpClient<SoaGatewayClient>(client =>
+{
+    var baseUrl = builder.Configuration["ApiGateway:BaseUrl"] ?? "http://localhost:5000";
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
 
 builder.Services.AddControllersWithViews();
 
@@ -29,7 +31,11 @@ if (Directory.Exists(anhPath))
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(anhPath),
-        RequestPath = "/Ảnh"
+        RequestPath = "/Ảnh",
+        OnPrepareResponse = ctx =>
+        {
+            ctx.Context.Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
+        }
     });
 }
 

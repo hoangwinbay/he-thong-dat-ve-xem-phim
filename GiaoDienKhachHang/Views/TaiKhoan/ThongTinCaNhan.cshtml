@@ -1,47 +1,57 @@
 @model GiaoDienKhachHang.Models.NguoiDung
 @{
-    ViewData["Title"] = "Thông tin cá nhân";
+    ViewData["Title"] = "Thông tin cá nhân - CineGo";
 }
 
 <div class="container py-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">Hồ sơ cá nhân</li>
+        </ol>
+    </nav>
+
     <div class="row g-4">
         <div class="col-md-4">
-            <div class="card bg-card border-secondary rounded-4 p-4 text-center">
+            <div class="p-4 bg-white rounded-3 border shadow-sm text-center">
                 <div class="mb-3">
-                    <i class="bi bi-person-circle text-danger" style="font-size: 5rem;"></i>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle text-white shadow-sm" style="width: 72px; height: 72px; background: var(--beta-gradient-pink);">
+                        <i class="bi bi-person-circle fs-1"></i>
+                    </div>
                 </div>
-                <h4 class="text-white fw-bold mb-1">@Model.HoTen</h4>
+                <h4 class="fw-bold text-dark mb-1 text-uppercase">@Model.HoTen</h4>
                 <p class="text-muted small mb-3">@Model.Email</p>
                 <div class="d-flex justify-content-center gap-2 mb-3">
                     <span class="badge bg-danger">@Model.VaiTro</span>
-                    <span class="badge bg-success">Đang hoạt động</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Thành viên CineGo</span>
                 </div>
                 <p class="small text-muted mb-0">Thành viên từ: @Model.NgayTao.ToString("dd/MM/yyyy")</p>
             </div>
         </div>
 
         <div class="col-md-8">
-            <div class="card bg-card border-secondary rounded-4 p-4 mb-4">
-                <h5 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="bi bi-pencil-square text-warning me-2"></i>Cập nhật thông tin
+            <div class="p-4 bg-white rounded-3 border shadow-sm mb-4">
+                <h5 class="fw-bold text-dark mb-4 border-bottom pb-3 text-uppercase">
+                    <i class="bi bi-pencil-square text-pink-bold me-2"></i>Cập nhật thông tin tài khoản
                 </h5>
                 <form asp-action="CapNhatThongTin" method="post">
                     @Html.AntiForgeryToken()
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label text-light small">Họ và tên</label>
-                            <input type="text" name="hoTen" class="form-control bg-dark border-secondary text-light" value="@Model.HoTen" required />
+                            <label class="form-label text-dark small fw-bold">Họ và tên</label>
+                            <input type="text" name="hoTen" class="form-control bg-white border text-dark" value="@Model.HoTen" required />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-light small">Địa chỉ Email (Không thay đổi)</label>
-                            <input type="email" class="form-control bg-dark border-secondary text-muted" value="@Model.Email" disabled />
+                            <label class="form-label text-dark small fw-bold">Địa chỉ Email (Không thay đổi)</label>
+                            <input type="email" class="form-control bg-light border text-muted" value="@Model.Email" disabled />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label text-light small">Số điện thoại</label>
-                            <input type="tel" name="soDienThoai" class="form-control bg-dark border-secondary text-light" value="@Model.SoDienThoai" />
+                            <label class="form-label text-dark small fw-bold">Số điện thoại</label>
+                            <input type="tel" name="soDienThoai" class="form-control bg-white border text-dark" value="@Model.SoDienThoai" />
                         </div>
                         <div class="col-12 mt-4">
-                            <button type="submit" class="btn btn-cinema">
+                            <button type="submit" class="btn-beta-pink">
                                 <i class="bi bi-check-lg me-1"></i>Lưu thông tin
                             </button>
                         </div>
@@ -49,28 +59,28 @@
                 </form>
             </div>
 
-            <div class="card bg-card border-secondary rounded-4 p-4">
-                <h5 class="text-white fw-bold mb-4 border-bottom border-secondary pb-2">
-                    <i class="bi bi-shield-lock text-info me-2"></i>Đổi mật khẩu
+            <div class="p-4 bg-white rounded-3 border shadow-sm">
+                <h5 class="fw-bold text-dark mb-4 border-bottom pb-3 text-uppercase">
+                    <i class="bi bi-shield-lock text-pink-bold me-2"></i>Đổi mật khẩu
                 </h5>
                 <form asp-action="DoiMatKhau" method="post">
                     @Html.AntiForgeryToken()
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label text-light small">Mật khẩu hiện tại</label>
-                            <input type="password" name="matKhauCu" class="form-control bg-dark border-secondary text-light" required />
+                            <label class="form-label text-dark small fw-bold">Mật khẩu hiện tại</label>
+                            <input type="password" name="matKhauCu" class="form-control bg-white border text-dark" required />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label text-light small">Mật khẩu mới</label>
-                            <input type="password" name="matKhauMoi" class="form-control bg-dark border-secondary text-light" required />
+                            <label class="form-label text-dark small fw-bold">Mật khẩu mới</label>
+                            <input type="password" name="matKhauMoi" class="form-control bg-white border text-dark" required />
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label text-light small">Xác nhận mật khẩu mới</label>
-                            <input type="password" name="xacNhanMatKhau" class="form-control bg-dark border-secondary text-light" required />
+                            <label class="form-label text-dark small fw-bold">Xác nhận mật khẩu mới</label>
+                            <input type="password" name="xacNhanMatKhau" class="form-control bg-white border text-dark" required />
                         </div>
                         <div class="col-12 mt-4">
-                            <button type="submit" class="btn btn-outline-warning">
-                                <i class="bi bi-key-fill me-1"></i>Cập nhật mật khẩu
+                            <button type="submit" class="btn-beta-outline">
+                                <i class="bi bi-key me-1"></i>Cập nhật mật khẩu
                             </button>
                         </div>
                     </div>
@@ -79,4 +89,3 @@
         </div>
     </div>
 </div>
-

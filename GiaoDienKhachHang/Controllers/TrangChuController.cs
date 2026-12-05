@@ -1,38 +1,30 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class TrangChuController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public TrangChuController(CustomerDbContext context)
+        public TrangChuController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         public async Task<IActionResult> Index()
         {
-            var dangChieu = await _context.Phims
-                .Include(p => p.PhimTheLoais)
-                .ThenInclude(pt => pt.TheLoai)
-                .Where(p => p.TrangThai == "DangChieu")
-                .Take(8)
-                .ToListAsync();
-
-            var sapChieu = await _context.Phims
-                .Include(p => p.PhimTheLoais)
-                .ThenInclude(pt => pt.TheLoai)
-                .Where(p => p.TrangThai == "SapChieu")
-                .Take(4)
-                .ToListAsync();
+            var dangChieu = (await _gateway.GetPhimsAsync("DangChieu")).Take(12).ToList();
+            var sapChieu = (await _gateway.GetPhimsAsync("SapChieu")).Take(8).ToList();
+            var raps = (await _gateway.GetRapsAsync())
+                .Where(r => r.TrangThai)
+                .OrderBy(r => r.TenRap)
+                .ToList();
 
             ViewBag.DangChieu = dangChieu;
             ViewBag.SapChieu = sapChieu;
+            ViewBag.Raps = raps;
             return View();
         }
     }
 }
-

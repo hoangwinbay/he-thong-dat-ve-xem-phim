@@ -1,108 +1,461 @@
 @model GiaoDienQuanTri.Models.Phim
 @{
-    ViewData["Title"] = "Thêm phim mới";
+    ViewData["Title"] = "Thêm Phim - Lấy Dữ Liệu Từ IMDb";
     var theLoais = ViewBag.TheLoais as List<GiaoDienQuanTri.Models.TheLoai> ?? new();
 }
 
-<div class="card col-lg-9 mx-auto">
-    <div class="card-header bg-danger text-white py-3 fw-bold">
-        <i class="bi bi-film me-2"></i> Thêm Phim Mới Vào Hệ Thống
+<div class="container-fluid p-0">
+    <!-- Tiêu đề trang -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1 text-dark">
+                <i class="bi bi-cloud-arrow-down-fill text-danger me-2"></i> Lấy Dữ Liệu Phim Từ IMDb
+            </h3>
+            <p class="text-muted small mb-0">Tìm kiếm phim từ kho dữ liệu IMDb để tự động điền toàn bộ thông tin chỉ với 1 cú click.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Danh Sách Phim
+        </a>
     </div>
-    <div class="card-body p-4">
-        <form asp-action="Them" method="post">
-            <div class="row">
-                <div class="col-md-8 mb-3">
-                    <label asp-for="TenPhim" class="form-label fw-bold">Tên Phim *</label>
-                    <input asp-for="TenPhim" class="form-control" placeholder="Nhập tên phim" required />
+
+    <!-- KHUNG 1: TÌM KIẾM TRÊN IMDb -->
+    <div class="card shadow-sm border-0 mb-4" style="background: linear-gradient(135deg, #1f2937 0%, #111827 100%); color: #fff;">
+        <div class="card-body p-4">
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8">
+                    <h5 class="fw-bold mb-1 text-warning">
+                        <i class="bi bi-search me-2"></i> 1. Tìm Kiếm Phim Trên Kho Điện Ảnh IMDb
+                    </h5>
+                    <p class="small text-light text-opacity-75 mb-0">
+                        Nhập tên phim tiếng Anh hoặc tiếng Việt, hoặc mã định danh IMDb ID (ví dụ: <code>tt4154796</code>)
+                    </p>
                 </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="ThoiLuong" class="form-label fw-bold">Thời Lượng (Phút) *</label>
-                    <input asp-for="ThoiLuong" type="number" class="form-control" placeholder="120" required />
+                <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                    <span class="badge bg-warning text-dark px-3 py-2 fw-bold">
+                        <i class="bi bi-broadcast me-1"></i> IMDb / OMDb Live API
+                    </span>
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="DaoDien" class="form-label fw-bold">Đạo Diễn</label>
-                    <input asp-for="DaoDien" class="form-control" placeholder="Tên đạo diễn" />
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="QuocGia" class="form-label fw-bold">Quốc Gia</label>
-                    <input asp-for="QuocGia" class="form-control" placeholder="Việt Nam, Mỹ, Hàn Quốc..." />
-                </div>
+            <!-- Thanh Search Input -->
+            <div class="input-group input-group-lg shadow-sm mb-3">
+                <span class="input-group-text bg-white border-0 text-danger">
+                    <i class="bi bi-film fs-4"></i>
+                </span>
+                <input type="text" id="imdbSearchInput" class="form-control border-0" 
+                       placeholder="Nhập tên phim (VD: Avengers, Avatar, Dune, Oppenheimer, Spider-Man, Batman...)" />
+                <button type="button" id="btnSearchIMDb" class="btn btn-danger px-4 fw-bold">
+                    <span id="searchSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+                    <i id="searchIcon" class="bi bi-search me-2"></i> Tìm Kiếm IMDb
+                </button>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="DienVien" class="form-label fw-bold">Diễn Viên</label>
-                <input asp-for="DienVien" class="form-control" placeholder="Danh sách diễn viên chính..." />
+            <!-- Gợi ý từ khóa nhanh -->
+            <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span class="text-light text-opacity-75 me-1">Gợi ý tìm nhanh:</span>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Avatar">Avatar</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Avengers">Avengers</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Oppenheimer">Oppenheimer</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Dune: Part Two">Dune: Part Two</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Spider-Man">Spider-Man</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="The Dark Knight">The Dark Knight</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="Interstellar">Interstellar</button>
+                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2 quick-search-tag" data-query="John Wick">John Wick</button>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="MoTa" class="form-label fw-bold">Mô Tả / Tóm Tắt Phim</label>
-                <textarea asp-for="MoTa" class="form-control" rows="3" placeholder="Nội dung tóm tắt..."></textarea>
-            </div>
-
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label asp-for="NgayKhoiChieu" class="form-label fw-bold">Ngày Khởi Chiếu</label>
-                    <input asp-for="NgayKhoiChieu" type="date" class="form-control" />
+            <!-- Khu vực hiển thị thông báo & kết quả tìm kiếm -->
+            <div id="searchResultsArea" class="mt-4 pt-3 border-top border-secondary d-none">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-warning" id="searchResultTitle">Kết Quả Tìm Thấy</h6>
+                    <button type="button" class="btn btn-sm btn-outline-light py-0" id="btnCloseResults">
+                        <i class="bi bi-x"></i> Đóng kết quả
+                    </button>
                 </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="NgayKetThuc" class="form-label fw-bold">Ngày Kết Thúc</label>
-                    <input asp-for="NgayKetThuc" type="date" class="form-control" />
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="DoTuoi" class="form-label fw-bold">Phân Loại Độ Tuổi</label>
-                    <select asp-for="DoTuoi" class="form-select">
-                        <option value="P">P - Phổ biến mọi lứa tuổi</option>
-                        <option value="K">K - Dưới 13 tuổi có người lớn đi kèm</option>
-                        <option value="T13">T13 - Khán giả từ 13 tuổi trở lên</option>
-                        <option value="T16">T16 - Khán giả từ 16 tuổi trở lên</option>
-                        <option value="T18">T18 - Khán giả từ 18 tuổi trở lên</option>
-                    </select>
+                
+                <div class="row g-3" id="movieResultsGrid">
+                    <!-- Cards phim từ IMDb render ở đây qua JavaScript -->
                 </div>
             </div>
+        </div>
+    </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Poster" class="form-label fw-bold">Đường Dẫn Poster (Trong thư mục Ảnh/)</label>
-                    <input asp-for="Poster" class="form-control" placeholder="Ảnh/poster_mai.jpg" />
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Trailer" class="form-label fw-bold">Đường Dẫn Trailer</label>
-                    <input asp-for="Trailer" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
-                </div>
+    <!-- KHUNG 2: FORM XÁC NHẬN & LƯU PHIM VÀO HỆ THỐNG -->
+    <div class="card shadow-sm border-0" id="movieFormCard">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-pencil-square text-primary me-2"></i> 2. Thông Tin Phim &amp; Xác Nhận Lưu Vào CSDL
+            </h5>
+            <button type="button" id="btnClearForm" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Xóa Trắng (Nhập Thủ Công)
+            </button>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Alert thông báo sau khi load phim từ IMDb -->
+            <div id="fetchSuccessAlert" class="alert alert-success alert-dismissible fade show d-none" role="alert">
+                <i class="bi bi-check-circle-fill fs-5 me-2 align-middle"></i>
+                <span id="fetchSuccessMsg">Đã lấy dữ liệu phim từ IMDb thành công! Thông tin đã được điền sẵn vào các ô bên dưới.</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="TrangThai" class="form-label fw-bold">Trạng Thái Chiếu *</label>
-                <select asp-for="TrangThai" class="form-select">
-                    <option value="DangChieu">Đang Chiếu (DangChieu)</option>
-                    <option value="SapChieu" selected>Sắp Chiếu (SapChieu)</option>
-                    <option value="NgungChieu">Ngừng Chiếu (NgungChieu)</option>
-                </select>
-            </div>
-
-            <div class="mb-4">
-                <label class="form-label fw-bold">Chọn Thể Loại Phim</label>
-                <div class="row g-2 border rounded p-3 bg-light">
-                    @foreach (var tl in theLoais)
-                    {
-                        <div class="col-md-3 col-sm-4">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="theLoaiIds" value="@tl.MaTheLoai" id="tl_@tl.MaTheLoai" />
-                                <label class="form-check-label" for="tl_@tl.MaTheLoai">@tl.TenTheLoai</label>
+            <form asp-action="Them" method="post" id="addMovieForm">
+                <div class="row">
+                    <!-- Cột trái: Poster Preview lớn -->
+                    <div class="col-lg-3 col-md-4 mb-4 text-center">
+                        <div class="p-2 border rounded-3 bg-light shadow-sm">
+                            <label class="form-label fw-bold text-muted small text-uppercase">Xem Trước Poster</label>
+                            <div class="position-relative overflow-hidden rounded mb-2" style="aspect-ratio: 2/3; background: #222;">
+                                <img id="previewPosterImg" src="https://placehold.co/300x450?text=Chua+Co+Poster" 
+                                     alt="Preview Poster" class="w-100 h-100" style="object-fit: cover;" 
+                                     onerror="this.src='https://placehold.co/300x450?text=Chua+Co+Poster';" />
+                            </div>
+                            <div id="imdbBadge" class="small fw-bold text-success d-none">
+                                <i class="bi bi-star-fill text-warning me-1"></i> Điểm IMDb: <span id="lblImdbRating">8.5</span>/10
                             </div>
                         </div>
-                    }
-                </div>
-            </div>
+                    </div>
 
-            <div class="d-flex justify-content-end gap-2">
-                <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-                <button type="submit" class="btn btn-danger"><i class="bi bi-save me-1"></i> Lưu Phim</button>
-            </div>
-        </form>
+                    <!-- Cột phải: Các trường thông tin phim -->
+                    <div class="col-lg-9 col-md-8">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label asp-for="TenPhim" class="form-label fw-bold">Tên Phim *</label>
+                                <input asp-for="TenPhim" id="inpTenPhim" class="form-control form-control-lg fw-bold" placeholder="Nhập hoặc lấy từ IMDb" required />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="ThoiLuong" class="form-label fw-bold">Thời Lượng (Phút) *</label>
+                                <div class="input-group">
+                                    <input asp-for="ThoiLuong" id="inpThoiLuong" type="number" class="form-control" placeholder="120" required />
+                                    <span class="input-group-text">phút</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DaoDien" class="form-label fw-bold">Đạo Diễn</label>
+                                <input asp-for="DaoDien" id="inpDaoDien" class="form-control" placeholder="Tên đạo diễn" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="QuocGia" class="form-label fw-bold">Quốc Gia Sản Xuất</label>
+                                <input asp-for="QuocGia" id="inpQuocGia" class="form-control" placeholder="Mỹ, Việt Nam, Hàn Quốc..." />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="DienVien" class="form-label fw-bold">Diễn Viên Chính</label>
+                            <input asp-for="DienVien" id="inpDienVien" class="form-control" placeholder="Danh sách diễn viên tham gia..." />
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="MoTa" class="form-label fw-bold">Nội Dung Tóm Tắt (Mô Tả)</label>
+                            <textarea asp-for="MoTa" id="inpMoTa" class="form-control" rows="3" placeholder="Nội dung cốt truyện..."></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="NgayKhoiChieu" class="form-label fw-bold">Ngày Khởi Chiếu</label>
+                                <input asp-for="NgayKhoiChieu" id="inpNgayKhoiChieu" type="date" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="NgayKetThuc" class="form-label fw-bold">Ngày Kết Thúc</label>
+                                <input asp-for="NgayKetThuc" id="inpNgayKetThuc" type="date" class="form-control" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="DoTuoi" class="form-label fw-bold">Phân Loại Độ Tuổi</label>
+                                <select asp-for="DoTuoi" id="inpDoTuoi" class="form-select">
+                                    <option value="P">P - Phổ biến mọi lứa tuổi</option>
+                                    <option value="K">K - Dưới 13 tuổi có người lớn đi kèm</option>
+                                    <option value="T13" selected>T13 - Khán giả từ 13 tuổi trở lên</option>
+                                    <option value="T16">T16 - Khán giả từ 16 tuổi trở lên</option>
+                                    <option value="T18">T18 - Khán giả từ 18 tuổi trở lên</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Poster" class="form-label fw-bold">Đường Dẫn Poster (URL Online hoặc File Local)</label>
+                                <input asp-for="Poster" id="inpPoster" class="form-control" placeholder="https://m.media-amazon.com/... hoặc Ảnh/poster.jpg" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Trailer" class="form-label fw-bold">Đường Dẫn Trailer</label>
+                                <input asp-for="Trailer" id="inpTrailer" class="form-control" placeholder="https://www.youtube.com/watch?v=..." />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="TrangThai" class="form-label fw-bold">Trạng Thái Chiếu Tại Rạp *</label>
+                            <select asp-for="TrangThai" id="inpTrangThai" class="form-select fw-semibold">
+                                <option value="DangChieu">Đang Chiếu Tại Rạp (DangChieu)</option>
+                                <option value="SapChieu" selected>Sắp Chiếu / Sắp Công Chiếu (SapChieu)</option>
+                                <option value="NgungChieu">Ngừng Chiếu (NgungChieu)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phân Loại Thể Loại Phim (Tự động gán) -->
+                <div class="mb-4 mt-2">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold mb-0">
+                            <i class="bi bi-tags-fill text-warning me-1"></i> Thể Loại Phim (Hệ Thống Tự Động Chọn Khớp Với IMDb)
+                        </label>
+                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="btnUncheckAllGenres">Bỏ chọn tất cả</button>
+                    </div>
+                    <div class="row g-2 border rounded p-3 bg-light" style="max-height: 220px; overflow-y: auto;">
+                        @foreach (var tl in theLoais)
+                        {
+                            <div class="col-md-3 col-sm-4 col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input genre-chk" type="checkbox" name="theLoaiIds" 
+                                           value="@tl.MaTheLoai" id="tl_@tl.MaTheLoai" />
+                                    <label class="form-check-label small fw-semibold" for="tl_@tl.MaTheLoai">
+                                        @tl.TenTheLoai
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Nút thao tác hoàn tất -->
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i> Hủy &amp; Quay Lại
+                    </a>
+                    <button type="submit" class="btn btn-danger btn-lg px-5 shadow-sm fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i> LƯU PHIM VÀO HỆ THỐNG
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Khi gõ Enter ở ô tìm kiếm
+            $('#imdbSearchInput').on('keypress', function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    $('#btnSearchIMDb').click();
+                }
+            });
+
+            // Khi click gợi ý từ khóa
+            $('.quick-search-tag').on('click', function () {
+                var query = $(this).data('query');
+                $('#imdbSearchInput').val(query);
+                $('#btnSearchIMDb').click();
+            });
+
+            // Khi bấm tìm kiếm IMDb
+            $('#btnSearchIMDb').on('click', function () {
+                var query = $('#imdbSearchInput').val().trim();
+                if (!query) {
+                    alert('Vui lòng nhập tên phim hoặc mã IMDb ID để tìm kiếm!');
+                    $('#imdbSearchInput').focus();
+                    return;
+                }
+
+                // Nếu nhập trực tiếp mã tt... (ví dụ tt4154796), fetch chi tiết luôn
+                if (query.toLowerCase().startsWith('tt') && query.length >= 7) {
+                    loadMovieDetails(query);
+                    return;
+                }
+
+                // Hiển thị trạng thái đang tìm kiếm
+                $('#searchSpinner').removeClass('d-none');
+                $('#searchIcon').addClass('d-none');
+                $('#btnSearchIMDb').prop('disabled', true);
+
+                $.ajax({
+                    url: '/QuanLyPhim/TimKiemIMDb',
+                    type: 'GET',
+                    data: { query: query },
+                    success: function (res) {
+                        $('#searchSpinner').addClass('d-none');
+                        $('#searchIcon').removeClass('d-none');
+                        $('#btnSearchIMDb').prop('disabled', false);
+
+                        if (res.success && res.movies && res.movies.length > 0) {
+                            renderSearchResults(res.movies, query);
+                        } else {
+                            alert(res.message || 'Không tìm thấy bộ phim nào phù hợp trên IMDb.');
+                            $('#searchResultsArea').addClass('d-none');
+                        }
+                    },
+                    error: function () {
+                        $('#searchSpinner').addClass('d-none');
+                        $('#searchIcon').removeClass('d-none');
+                        $('#btnSearchIMDb').prop('disabled', false);
+                        alert('Đã xảy ra lỗi khi kết nối với máy chủ IMDb. Vui lòng thử lại!');
+                    }
+                });
+            });
+
+            // Render danh sách phim tìm thấy
+            function renderSearchResults(movies, query) {
+                var grid = $('#movieResultsGrid');
+                grid.empty();
+                $('#searchResultTitle').text('Tìm thấy ' + movies.length + ' bộ phim liên quan đến "' + query + '":');
+
+                $.each(movies, function (i, m) {
+                    var posterUrl = m.poster || 'https://placehold.co/150x225?text=No+Poster';
+                    var cardHtml = `
+                        <div class="col-xl-3 col-lg-4 col-md-6">
+                            <div class="card h-100 bg-dark text-white border-secondary shadow-sm">
+                                <div class="row g-0 h-100">
+                                    <div class="col-4" style="background: #000;">
+                                        <img src="${posterUrl}" class="img-fluid rounded-start h-100" 
+                                             style="object-fit: cover; min-height: 120px;" 
+                                             onerror="this.src='https://placehold.co/100x150?text=Poster';" />
+                                    </div>
+                                    <div class="col-8 d-flex flex-column p-2 justify-content-between">
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-truncate" title="${m.title}">${m.title}</h6>
+                                            <div class="small text-light text-opacity-75 mb-1">
+                                                <i class="bi bi-calendar3"></i> ${m.year || 'N/A'}
+                                            </div>
+                                            <div class="badge bg-secondary mb-2">${m.imdbId}</div>
+                                        </div>
+                                        <div>
+                                            <button type="button" class="btn btn-sm btn-success w-100 btn-select-movie" 
+                                                    data-imdbid="${m.imdbId}" data-title="${m.title}">
+                                                <i class="bi bi-cloud-arrow-down me-1"></i> Lấy Dữ Liệu
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.append(cardHtml);
+                });
+
+                $('#searchResultsArea').removeClass('d-none');
+                // Cuộn tới vùng kết quả
+                $('html, body').animate({
+                    scrollTop: $('#searchResultsArea').offset().top - 80
+                }, 400);
+            }
+
+            // Đóng kết quả
+            $('#btnCloseResults').on('click', function () {
+                $('#searchResultsArea').addClass('d-none');
+            });
+
+            // Khi chọn một phim trong kết quả
+            $(document).on('click', '.btn-select-movie', function () {
+                var imdbId = $(this).data('imdbid');
+                var title = $(this).data('title');
+                var btn = $(this);
+                btn.html('<span class="spinner-border spinner-border-sm me-1"></span> Đang tải...').prop('disabled', true);
+
+                loadMovieDetails(imdbId, function () {
+                    btn.html('<i class="bi bi-cloud-arrow-down me-1"></i> Lấy Dữ Liệu').prop('disabled', false);
+                });
+            });
+
+            // Gọi API lấy chi tiết phim và điền Form
+            function loadMovieDetails(imdbId, callback) {
+                $.ajax({
+                    url: '/QuanLyPhim/ChiTietIMDb',
+                    type: 'GET',
+                    data: { imdbId: imdbId },
+                    success: function (res) {
+                        if (callback) callback();
+
+                        if (res.success && res.data) {
+                            var d = res.data;
+
+                            // Điền form
+                            $('#inpTenPhim').val(d.tenPhim);
+                            $('#inpThoiLuong').val(d.thoiLuong);
+                            $('#inpDaoDien').val(d.daoDien);
+                            $('#inpDienVien').val(d.dienVien);
+                            $('#inpQuocGia').val(d.quocGia);
+                            $('#inpMoTa').val(d.moTa);
+                            if (d.ngayKhoiChieu) {
+                                $('#inpNgayKhoiChieu').val(d.ngayKhoiChieu);
+                            }
+                            if (d.doTuoi) {
+                                $('#inpDoTuoi').val(d.doTuoi);
+                            }
+                            if (d.poster) {
+                                $('#inpPoster').val(d.poster);
+                                $('#previewPosterImg').attr('src', d.poster);
+                            }
+                            if (d.trailer) {
+                                $('#inpTrailer').val(d.trailer);
+                            }
+                            if (d.imdbRating) {
+                                $('#lblImdbRating').text(d.imdbRating);
+                                $('#imdbBadge').removeClass('d-none');
+                            }
+
+                            // Tự động tick các thể loại phim khớp
+                            $('.genre-chk').prop('checked', false);
+                            if (d.theLoaiIds && d.theLoaiIds.length > 0) {
+                                $.each(d.theLoaiIds, function (idx, tid) {
+                                    $('#tl_' + tid).prop('checked', true);
+                                });
+                            }
+
+                            // Thông báo thành công
+                            $('#fetchSuccessMsg').html(`Đã lấy toàn bộ dữ liệu của phim <strong>${d.tenPhim} (${d.year})</strong> từ IMDb thành công!`);
+                            $('#fetchSuccessAlert').removeClass('d-none');
+
+                            // Đóng bảng tìm kiếm và cuộn xuống form
+                            $('#searchResultsArea').addClass('d-none');
+                            $('html, body').animate({
+                                scrollTop: $('#movieFormCard').offset().top - 20
+                            }, 500);
+
+                            // Highlight form
+                            $('#movieFormCard').addClass('border border-success border-2');
+                            setTimeout(function () {
+                                $('#movieFormCard').removeClass('border border-success border-2');
+                            }, 2000);
+                        } else {
+                            alert(res.message || 'Không thể tải chi tiết bộ phim này từ IMDb.');
+                        }
+                    },
+                    error: function () {
+                        if (callback) callback();
+                        alert('Lỗi kết nối khi tải chi tiết phim từ IMDb.');
+                    }
+                });
+            }
+
+            // Xem trước ảnh poster khi thay đổi ô input Poster
+            $('#inpPoster').on('input change', function () {
+                var url = $(this).val().trim();
+                if (url) {
+                    $('#previewPosterImg').attr('src', url);
+                } else {
+                    $('#previewPosterImg').attr('src', 'https://placehold.co/300x450?text=Chua+Co+Poster');
+                }
+            });
+
+            // Nút bỏ chọn tất cả thể loại
+            $('#btnUncheckAllGenres').on('click', function () {
+                $('.genre-chk').prop('checked', false);
+            });
+
+            // Nút xóa trắng form
+            $('#btnClearForm').on('click', function () {
+                if (confirm('Bạn có chắc muốn xóa trắng toàn bộ dữ liệu trên form để nhập thủ công?')) {
+                    $('#addMovieForm')[0].reset();
+                    $('#previewPosterImg').attr('src', 'https://placehold.co/300x450?text=Chua+Co+Poster');
+                    $('#imdbBadge').addClass('d-none');
+                    $('.genre-chk').prop('checked', false);
+                    $('#fetchSuccessAlert').addClass('d-none');
+                    $('#inpTenPhim').focus();
+                }
+            });
+        });
+    </script>
+}

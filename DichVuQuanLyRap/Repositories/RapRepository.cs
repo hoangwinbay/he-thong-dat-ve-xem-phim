@@ -51,6 +51,16 @@ namespace DichVuQuanLyRap.Repositories
             }
         }
 
+        public async Task<IEnumerable<PhongChieu>> GetAllPhongChieuAsync()
+        {
+            return await _context.PhongChieus
+                .Include(p => p.RapChieu)
+                .OrderBy(p => p.MaRap)
+                .ThenBy(p => p.TenPhong)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
         public async Task<IEnumerable<PhongChieu>> GetPhongChieuByRapAsync(int maRap)
         {
             return await _context.PhongChieus

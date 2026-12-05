@@ -103,6 +103,63 @@ namespace DichVuQuanLyPhim.Controllers
 
             return Ok(new { message = "Đã xóa phim thành công." });
         }
+
+        [HttpGet("the-loai")]
+        public async Task<IActionResult> GetAllTheLoai()
+        {
+            var list = await _service.GetAllTheLoaiAsync();
+            return Ok(list);
+        }
+
+        [HttpGet("the-loai/{id:int}")]
+        public async Task<IActionResult> GetTheLoaiById(int id)
+        {
+            var item = await _service.GetTheLoaiByIdAsync(id);
+            if (item == null)
+            {
+                return NotFound(new { message = $"Không tìm thấy thể loại có mã {id}." });
+            }
+            return Ok(item);
+        }
+
+        [HttpPost("the-loai")]
+        public async Task<IActionResult> ThemTheLoai([FromBody] ThemCapNhatTheLoaiDTO dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            try
+            {
+                var created = await _service.ThemTheLoaiAsync(dto);
+                return CreatedAtAction(nameof(GetTheLoaiById), new { id = created.MaTheLoai }, created);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPut("the-loai/{id:int}")]
+        public async Task<IActionResult> CapNhatTheLoai(int id, [FromBody] ThemCapNhatTheLoaiDTO dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+            try
+            {
+                var success = await _service.CapNhatTheLoaiAsync(id, dto);
+                if (!success) return NotFound(new { message = $"Không tìm thấy thể loại có mã {id}." });
+                return Ok(new { message = "Cập nhật thể loại thành công!" });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpDelete("the-loai/{id:int}")]
+        public async Task<IActionResult> XoaTheLoai(int id)
+        {
+            var success = await _service.XoaTheLoaiAsync(id);
+            if (!success) return NotFound(new { message = $"Không tìm thấy thể loại có mã {id}." });
+            return Ok(new { message = "Đã xóa thể loại thành công." });
+        }
     }
 }
 

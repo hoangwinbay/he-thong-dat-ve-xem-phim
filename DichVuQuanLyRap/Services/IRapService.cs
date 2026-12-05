@@ -10,6 +10,7 @@ namespace DichVuQuanLyRap.Services
         Task<bool> CapNhatRapAsync(int maRap, CapNhatRapDTO dto);
         Task<bool> XoaRapAsync(int maRap);
 
+        Task<IEnumerable<ThongTinPhongChieuDTO>> GetAllPhongChieuAsync();
         Task<IEnumerable<ThongTinPhongChieuDTO>> GetPhongChieuByRapAsync(int maRap);
         Task<ThongTinPhongChieuDTO?> GetPhongChieuByIdAsync(int maPhong);
         Task<ThongTinPhongChieuDTO> ThemPhongChieuAsync(ThemPhongChieuDTO dto);

@@ -92,6 +92,16 @@ namespace DichVuQuanLyRap.Controllers
         // ================= Quản lý phòng chiếu =================
 
         /// <summary>
+        /// Lấy danh sách tất cả phòng chiếu
+        /// </summary>
+        [HttpGet("phong-chieu")]
+        public async Task<IActionResult> GetAllPhongChieu()
+        {
+            var phongs = await _service.GetAllPhongChieuAsync();
+            return Ok(phongs);
+        }
+
+        /// <summary>
         /// Lấy danh sách phòng chiếu thuộc về một rạp
         /// </summary>
         [HttpGet("{maRap:int}/phong-chieu")]

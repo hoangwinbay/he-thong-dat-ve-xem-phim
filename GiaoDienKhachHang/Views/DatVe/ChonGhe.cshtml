@@ -1,24 +1,36 @@
 @model GiaoDienKhachHang.Models.SuatChieu
 @{
-    ViewData["Title"] = "Chọn ghế - " + (Model.Phim?.TenPhim ?? "Đặt vé");
+    ViewData["Title"] = "Chọn ghế - " + (Model.Phim?.TenPhim ?? "Đặt vé") + " - CineGo";
     var gheSuatChieus = Model.GheSuatChieus.OrderBy(g => g.GheNgoi?.HangGhe).ThenBy(g => g.GheNgoi?.SoGhe).ToList();
     var hangGhes = gheSuatChieus.Select(g => g.GheNgoi?.HangGhe).Where(h => h != null).Distinct().OrderBy(h => h).ToList();
 }
 
 <div class="container mt-4 mb-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-controller="DatVe" asp-action="ChonSuatChieu">Suất chiếu</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">Chọn ghế ngồi</li>
+        </ol>
+    </nav>
+
     <div class="row g-4">
         <!-- Khu vực sơ đồ ghế -->
         <div class="col-lg-8">
-            <div class="card bg-card border-secondary rounded-4 p-4 text-center">
-                <h4 class="text-white fw-bold mb-1">CHỌN GHẾ NGỒI</h4>
+            <div class="p-4 bg-white rounded-3 border shadow-sm text-center">
+                <span class="badge bg-white text-pink-bold border border-danger-subtle px-3 py-1 rounded-pill small fw-bold mb-2 shadow-sm">
+                    <i class="bi bi-grid-3x3-gap-fill me-1"></i>Sơ Đồ Ghế Ngồi Trực Tuyến
+                </span>
+                <h4 class="fw-bold text-dark mb-1 text-uppercase">CHỌN VỊ TRÍ GHẾ NGỒI</h4>
                 <div class="text-muted small mb-4">
                     @Model.PhongChieu?.RapChieu?.TenRap - <strong>@Model.PhongChieu?.TenPhong</strong>
                     (@Model.NgayChieu.ToString("dd/MM/yyyy") lúc @Model.GioBatDau.ToString(@"hh\:mm"))
                 </div>
 
-                <!-- Màn hình chiếu -->
+                <!-- Màn hình chiếu Laser Beta Cinemas -->
                 <div class="mb-4">
-                    <div class="screen-curve">MÀN HÌNH CHIẾU</div>
+                    <div class="screen-curve">MÀN HÌNH CHIẾU LASER - CINEGO</div>
                 </div>
 
                 <!-- Lưới ghế -->
@@ -69,22 +81,22 @@
                 </div>
 
                 <!-- Chú thích loại ghế -->
-                <div class="border-top border-secondary pt-3 mt-4">
-                    <div class="d-flex flex-wrap justify-content-center gap-4 text-white small">
+                <div class="border-top pt-4 mt-4">
+                    <div class="d-flex flex-wrap justify-content-center gap-4 text-dark small">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="seat-item seat-thuong" style="cursor: default;">00</span> Ghế thường
+                            <span class="seat-item seat-thuong" style="cursor: default;">00</span> Ghế tiêu chuẩn
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="seat-item seat-vip" style="cursor: default;">00</span> Ghế VIP
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="seat-item seat-doi" style="cursor: default;">00</span> Ghế đôi (Sweetbox)
+                            <span class="seat-item seat-doi" style="cursor: default;">00</span> Ghế đôi Sweetbox
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="seat-item seat-selected" style="cursor: default;">00</span> Ghế đang chọn
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="seat-item seat-booked" style="cursor: default;">X</span> Đã bán
+                            <span class="seat-item seat-booked" style="cursor: default;">X</span> Đã có người đặt
                         </div>
                     </div>
                 </div>
@@ -93,37 +105,37 @@
 
         <!-- Sidebar Thông tin đặt vé & Tổng tiền -->
         <div class="col-lg-4">
-            <div class="card bg-card border-secondary rounded-4 p-4 sticky-top" style="top: 80px;">
-                <div class="d-flex gap-3 mb-3 border-bottom border-secondary pb-3">
+            <div class="p-4 bg-white rounded-3 border shadow-sm sticky-top" style="top: 80px;">
+                <div class="d-flex gap-3 mb-3 border-bottom pb-3">
                     @if (!string.IsNullOrEmpty(Model.Phim?.Poster))
                     {
-                        <img src="@Model.Phim.Poster" alt="@Model.Phim.TenPhim" class="rounded-2" style="width: 75px; height: 110px; object-fit: cover;" />
+                        <img src="@Model.Phim.Poster" alt="@Model.Phim.TenPhim" class="rounded-2 shadow-sm" style="width: 75px; height: 110px; object-fit: cover;" />
                     }
                     <div>
-                        <h5 class="text-white fw-bold mb-1">@Model.Phim?.TenPhim</h5>
+                        <h5 class="fw-bold text-dark mb-1 text-uppercase">@Model.Phim?.TenPhim</h5>
                         <div class="badge bg-danger mb-1">@Model.Phim?.DoTuoi</div>
-                        <div class="small text-muted">@Model.Phim?.ThoiLuong phút • 2D Phụ đề</div>
+                        <div class="small text-muted"><i class="bi bi-clock me-1 text-pink-bold"></i>@Model.Phim?.ThoiLuong phút • Laser 2D</div>
                     </div>
                 </div>
 
-                <div class="small text-light d-flex flex-column gap-2 mb-3 border-bottom border-secondary pb-3">
-                    <div><span class="text-muted">Rạp:</span> <strong>@Model.PhongChieu?.RapChieu?.TenRap</strong></div>
-                    <div><span class="text-muted">Phòng chiếu:</span> <strong>@Model.PhongChieu?.TenPhong</strong></div>
-                    <div><span class="text-muted">Suất chiếu:</span> <strong class="text-warning">@Model.GioBatDau.ToString(@"hh\:mm")</strong> - Ngày @Model.NgayChieu.ToString("dd/MM/yyyy")</div>
-                    <div><span class="text-muted">Ghế đã chọn:</span> <span id="lblGheChon" class="fw-bold text-success">Chưa chọn ghế</span></div>
+                <div class="small text-secondary d-flex flex-column gap-2 mb-3 border-bottom pb-3">
+                    <div><span class="text-muted">Cụm rạp:</span> <strong class="text-dark">@Model.PhongChieu?.RapChieu?.TenRap</strong></div>
+                    <div><span class="text-muted">Phòng chiếu:</span> <strong class="text-dark">@Model.PhongChieu?.TenPhong</strong></div>
+                    <div><span class="text-muted">Suất chiếu:</span> <strong class="text-pink-bold">@Model.GioBatDau.ToString(@"hh\:mm")</strong> - Ngày @Model.NgayChieu.ToString("dd/MM/yyyy")</div>
+                    <div><span class="text-muted">Ghế đã chọn:</span> <span id="lblGheChon" class="fw-bold text-pink-bold">Chưa chọn ghế</span></div>
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <span class="text-white fw-bold">Tổng thanh toán:</span>
-                    <span id="lblTongTien" class="fs-4 fw-bold text-danger">0 đ</span>
+                    <span class="fw-bold text-dark">Tổng tiền vé:</span>
+                    <span id="lblTongTien" class="fs-4 fw-bold text-pink-bold">0 đ</span>
                 </div>
 
-                <button id="btnXacNhan" class="btn btn-cinema btn-lg w-100 py-3 fw-bold disabled" onclick="submitBooking()">
+                <button id="btnXacNhan" class="btn-beta-pink w-100 py-3 fw-bold justify-content-center disabled" onclick="submitBooking()">
                     <i class="bi bi-credit-card me-2"></i>Tiếp tục đặt vé
                 </button>
 
-                <div class="alert alert-dark border border-secondary text-muted small mt-3 mb-0 text-center">
-                    <i class="bi bi-shield-check text-success me-1"></i>Hệ thống tự động giữ chỗ trong 5 phút sau khi bạn bấm xác nhận.
+                <div class="alert alert-light border text-muted small mt-3 mb-0 text-center">
+                    <i class="bi bi-shield-check text-pink-bold me-1"></i>Hệ thống tự động giữ chỗ trong 5 phút sau khi bạn bấm xác nhận.
                 </div>
             </div>
         </div>
@@ -178,7 +190,7 @@
                 }
 
                 lblGheChon.textContent = codes.join(', ');
-                lblGheChon.className = 'fw-bold text-success';
+                lblGheChon.className = 'fw-bold text-pink-bold';
                 lblTongTien.textContent = total.toLocaleString('vi-VN') + ' đ';
                 btnXacNhan.classList.remove('disabled');
             }
@@ -191,5 +203,3 @@
         }
     </script>
 }
-
-

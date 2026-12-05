@@ -1,9 +1,16 @@
-# PowerShell script khoi chay he thong
+﻿# PowerShell script khoi chay he thong
 Write-Host "=======================================================================" -ForegroundColor Cyan
 Write-Host "     KHOI CHAY HE THONG DAT VE XEM PHIM MICROSERVICES (CINEBOOKING)" -ForegroundColor Yellow
 Write-Host "=======================================================================" -ForegroundColor Cyan
 
 $root = $PSScriptRoot
+
+Write-Host "[-] Kiem tra va bien dich he thong truoc khi chay..." -ForegroundColor Cyan
+dotnet build (Join-Path $root "HeThongDatVeXemPhim.sln") -v q --nologo
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[X] Bien dich that bai! Vui long kiem tra lai loi code." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
 
 $services = @(
     @{ Name = "CongKetNoiAPI"; Port = 5000 },
@@ -25,7 +32,7 @@ foreach ($s in $services) {
     Write-Host "[-] Dang khoi chay $($s.Name) (Port $($s.Port))..." -ForegroundColor Green
     $projectDir = Join-Path $root $s.Name
     $title = "$($s.Name) (Port $($s.Port))"
-    $cmd = "`$host.UI.RawUI.WindowTitle = '$title'; Set-Location -LiteralPath '$projectDir'; dotnet run --no-build"
+    $cmd = "try { `$host.UI.RawUI.WindowTitle = '$title' } catch {}; Set-Location -LiteralPath '$projectDir'; dotnet run --no-build"
     Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $cmd
     Start-Sleep -Milliseconds 400
 }

@@ -62,6 +62,12 @@ namespace DichVuQuanLyRap.Services
             return true;
         }
 
+        public async Task<IEnumerable<ThongTinPhongChieuDTO>> GetAllPhongChieuAsync()
+        {
+            var phongs = await _repository.GetAllPhongChieuAsync();
+            return phongs.Select(MapPhongToDTO);
+        }
+
         public async Task<IEnumerable<ThongTinPhongChieuDTO>> GetPhongChieuByRapAsync(int maRap)
         {
             var phongs = await _repository.GetPhongChieuByRapAsync(maRap);

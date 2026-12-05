@@ -1,140 +1,168 @@
 @{
-    ViewData["Title"] = "Bảng điều khiển";
+    ViewData["Title"] = "Tổng quan";
     var recentMovies = ViewBag.RecentMovies as List<GiaoDienQuanTri.Models.Phim>;
-    var todayShowtimes = ViewBag.TodayShowtimes as List<GiaoDienQuanTri.Models.SuatChieu>;
+    var recentUsers = ViewBag.RecentUsers as List<GiaoDienQuanTri.Models.NguoiDung>;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold mb-0 text-dark"><i class="bi bi-speedometer2 me-2"></i> Tổng Quan Hệ Thống</h3>
-    <span class="badge bg-primary p-2"><i class="bi bi-hdd-rack me-1"></i> 5 Dịch vụ đang hoạt động</span>
+    <h3 class="fw-bold mb-0" style="color: #222222;">
+        <i class="bi bi-speedometer2 me-2 text-pink-bold"></i>Tổng quan
+    </h3>
+    <span class="badge rounded-pill px-3 py-2" style="background-color: #fce4ec; color: #d81b60; border: 1px solid #f48fb1;">
+        <i class="bi bi-check-circle-fill me-1"></i> Hoạt động
+    </span>
 </div>
 
-<!-- 5 Thẻ thống kê tương ứng 5 dịch vụ -->
 <div class="row g-3 mb-4">
-    <div class="col-md-4 col-sm-6">
-        <div class="card bg-primary text-white p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="text-uppercase mb-1 small">1. Người Dùng</h6>
-                    <h2 class="fw-bold mb-0">@ViewBag.TotalUsers</h2>
+    <div class="col-lg-3 col-sm-6">
+        <div class="kpi-card kpi-card-primary h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-uppercase small fw-bold opacity-75 mb-1">Người dùng</div>
+                        <h2 class="fw-bold mb-0">@ViewBag.TotalUsers</h2>
+                    </div>
+                    <div class="kpi-icon-circle" style="background: rgba(255,255,255,0.2); color: #fff;">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
                 </div>
-                <i class="bi bi-people-fill fs-1 opacity-50"></i>
+                <div class="small mt-3 pt-2 border-top border-white border-opacity-25 opacity-90">
+                    Khách: <strong>@ViewBag.TotalCustomers</strong> • Admin: <strong>@ViewBag.TotalAdmins</strong>
+                </div>
             </div>
-            <a asp-controller="QuanLyNguoiDung" asp-action="Index" class="text-white-50 small mt-2 d-inline-block text-decoration-none">
-                Xem chi tiết <i class="bi bi-arrow-right"></i>
+            <a asp-controller="QuanLyNguoiDung" asp-action="Index" class="text-white small mt-2 d-inline-block fw-semibold">
+                Xem <i class="bi bi-arrow-right"></i>
             </a>
         </div>
     </div>
 
-    <div class="col-md-4 col-sm-6">
-        <div class="card bg-danger text-white p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="text-uppercase mb-1 small">2. Phim Đang Chiếu</h6>
-                    <h2 class="fw-bold mb-0">@ViewBag.TotalMovies</h2>
+    <div class="col-lg-3 col-sm-6">
+        <div class="kpi-card kpi-card-accent h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-uppercase small text-muted fw-bold mb-1">Phim</div>
+                        <h2 class="fw-bold mb-0 text-pink-bold">@ViewBag.TotalMovies</h2>
+                    </div>
+                    <div class="kpi-icon-circle kpi-icon-pink">
+                        <i class="bi bi-film"></i>
+                    </div>
                 </div>
-                <i class="bi bi-film fs-1 opacity-50"></i>
+                <div class="small mt-3 pt-2 border-top text-muted">
+                    Đang chiếu: <strong class="text-success">@ViewBag.TotalShowingMovies</strong> • Sắp: <strong class="text-pink-bold">@ViewBag.TotalUpcomingMovies</strong>
+                </div>
             </div>
-            <a asp-controller="QuanLyPhim" asp-action="Index" class="text-white-50 small mt-2 d-inline-block text-decoration-none">
-                Quản lý kho phim <i class="bi bi-arrow-right"></i>
+            <a asp-controller="QuanLyPhim" asp-action="Index" class="text-pink-bold small mt-2 d-inline-block fw-semibold">
+                Xem <i class="bi bi-arrow-right"></i>
             </a>
         </div>
     </div>
 
-    <div class="col-md-4 col-sm-6">
-        <div class="card bg-info text-white p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="text-uppercase mb-1 small">3. Cụm Rạp & Phòng</h6>
-                    <h2 class="fw-bold mb-0">@ViewBag.TotalCinemas <small class="fs-6">(@ViewBag.TotalRooms phòng)</small></h2>
+    <div class="col-lg-3 col-sm-6">
+        <div class="kpi-card kpi-card-accent h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-uppercase small text-muted fw-bold mb-1">Thể loại</div>
+                        <h2 class="fw-bold mb-0" style="color: #222222;">@ViewBag.TotalGenres</h2>
+                    </div>
+                    <div class="kpi-icon-circle kpi-icon-pink">
+                        <i class="bi bi-tags-fill"></i>
+                    </div>
                 </div>
-                <i class="bi bi-building fs-1 opacity-50"></i>
             </div>
-            <a asp-controller="QuanLyRap" asp-action="Index" class="text-white-50 small mt-2 d-inline-block text-decoration-none">
-                Quản lý rạp chiếu <i class="bi bi-arrow-right"></i>
+            <a asp-controller="QuanLyTheLoai" asp-action="Index" class="text-pink-bold small mt-3 d-inline-block fw-semibold">
+                Xem <i class="bi bi-arrow-right"></i>
             </a>
         </div>
     </div>
 
-    <div class="col-md-6 col-sm-6">
-        <div class="card bg-warning text-dark p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="text-uppercase mb-1 small">4. Suất Chiếu Phim</h6>
-                    <h2 class="fw-bold mb-0">@ViewBag.TotalShowtimes</h2>
+    <div class="col-lg-3 col-sm-6">
+        <div class="kpi-card kpi-card-accent h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="text-uppercase mb-2 small text-pink-bold fw-bold">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Tạo nhanh
                 </div>
-                <i class="bi bi-calendar-check-fill fs-1 opacity-50"></i>
-            </div>
-            <a asp-controller="QuanLySuatChieu" asp-action="Index" class="text-dark small mt-2 d-inline-block text-decoration-none">
-                Lịch chiếu hôm nay <i class="bi bi-arrow-right"></i>
-            </a>
-        </div>
-    </div>
-
-    <div class="col-md-6 col-sm-12">
-        <div class="card bg-success text-white p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="text-uppercase mb-1 small">5. Sơ Đồ Ghế Ngồi</h6>
-                    <h2 class="fw-bold mb-0">Hoạt Động</h2>
+                <div class="d-grid gap-2">
+                    <a asp-controller="QuanLyPhim" asp-action="Them" class="btn btn-beta-pink btn-sm rounded-pill text-start px-3">
+                        <i class="bi bi-plus-circle me-1"></i>Thêm phim
+                    </a>
+                    <a asp-controller="QuanLyNguoiDung" asp-action="Them" class="btn btn-beta-outline btn-sm rounded-pill text-start px-3">
+                        <i class="bi bi-person-plus me-1"></i>Thêm người dùng
+                    </a>
                 </div>
-                <i class="bi bi-grid-3x3-gap-fill fs-1 opacity-50"></i>
             </div>
-            <a asp-controller="QuanLyGhe" asp-action="Index" class="text-white-50 small mt-2 d-inline-block text-decoration-none">
-                Quản lý sơ đồ ghế các phòng <i class="bi bi-arrow-right"></i>
+            <a href="http://localhost:5254" target="_blank" class="text-pink-bold small mt-2 fw-semibold">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Web Đặt Vé
             </a>
         </div>
     </div>
 </div>
 
-<!-- Hai bảng hiển thị nhanh -->
 <div class="row g-4">
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-header bg-white py-3 fw-bold">
-                <i class="bi bi-film text-danger me-2"></i> Danh Sách Phim Mới Nhất
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-pink-bold"><i class="bi bi-film me-2"></i>Phim mới</span>
+                <a asp-controller="QuanLyPhim" asp-action="Index" class="btn btn-sm btn-beta-outline rounded-pill px-3">Tất cả</a>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
-                                <th>Ảnh</th>
-                                <th>Tên Phim</th>
-                                <th>Thời Lượng</th>
-                                <th>Trạng Thái</th>
+                                <th>Poster</th>
+                                <th>Phim</th>
+                                <th>Thời lượng</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @if (recentMovies != null)
+                            @if (recentMovies != null && recentMovies.Any())
                             {
                                 foreach (var p in recentMovies)
                                 {
                                     <tr>
                                         <td>
-                                            <img src="/@p.Poster" class="poster-thumb" alt="@p.TenPhim" onerror="this.src='https://placehold.co/45x65?text=Phim';" />
+                                            <img src="@p.Poster" class="poster-thumb" alt="@p.TenPhim" onerror="this.src='https://placehold.co/45x65?text=Phim';" />
                                         </td>
                                         <td>
                                             <strong>@p.TenPhim</strong>
-                                            <div class="small text-muted">@p.QuocGia | @p.DoTuoi</div>
+                                            @if (p.PhimTheLoais != null && p.PhimTheLoais.Any())
+                                            {
+                                                <div class="small text-muted">@string.Join(", ", p.PhimTheLoais.Select(pt => pt.TheLoai?.TenTheLoai))</div>
+                                            }
                                         </td>
-                                        <td>@p.ThoiLuong phút</td>
+                                        <td>@p.ThoiLuong p</td>
                                         <td>
                                             @if (p.TrangThai == "DangChieu")
                                             {
-                                                <span class="badge bg-success">Đang chiếu</span>
+                                                <span class="badge bg-success rounded-pill">Đang chiếu</span>
                                             }
                                             else if (p.TrangThai == "SapChieu")
                                             {
-                                                <span class="badge bg-warning text-dark">Sắp chiếu</span>
+                                                <span class="badge rounded-pill" style="background-color: #fce4ec; color: #d81b60;">Sắp chiếu</span>
                                             }
                                             else
                                             {
-                                                <span class="badge bg-secondary">Ngừng chiếu</span>
+                                                <span class="badge bg-secondary rounded-pill">Ngừng chiếu</span>
                                             }
+                                        </td>
+                                        <td class="text-center">
+                                            <a asp-controller="QuanLyPhim" asp-action="CapNhat" asp-route-id="@p.MaPhim" class="btn btn-sm btn-outline-primary py-0 px-2" title="Sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <a asp-controller="QuanLyPhim" asp-action="ChiTiet" asp-route-id="@p.MaPhim" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Xem">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
                                         </td>
                                     </tr>
                                 }
+                            }
+                            else
+                            {
+                                <tr><td colspan="5" class="text-center text-muted py-4">Trống</td></tr>
                             }
                         </tbody>
                     </table>
@@ -145,32 +173,59 @@
 
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-header bg-white py-3 fw-bold">
-                <i class="bi bi-clock-history text-warning me-2"></i> Suất Chiếu Sắp Diễn Ra
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-pink-bold"><i class="bi bi-people-fill me-2"></i>Người dùng mới</span>
+                <a asp-controller="QuanLyNguoiDung" asp-action="Index" class="btn btn-sm btn-beta-outline rounded-pill px-3">Tất cả</a>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
-                                <th>Giờ</th>
-                                <th>Phim</th>
-                                <th>Phòng Chiếu</th>
-                                <th>Giá Vé</th>
+                                <th>Họ tên</th>
+                                <th>Email</th>
+                                <th>Vai trò</th>
+                                <th>Ngày tạo</th>
+                                <th class="text-center">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @if (todayShowtimes != null)
+                            @if (recentUsers != null && recentUsers.Any())
                             {
-                                foreach (var s in todayShowtimes)
+                                foreach (var u in recentUsers)
                                 {
                                     <tr>
-                                        <td><span class="badge bg-dark">@s.GioBatDau.ToString(@"hh\:mm") - @s.GioKetThuc.ToString(@"hh\:mm")</span></td>
-                                        <td>@s.Phim?.TenPhim</td>
-                                        <td>@s.PhongChieu?.TenPhong</td>
-                                        <td class="text-danger fw-bold">@s.GiaVe.ToString("N0") đ</td>
+                                        <td><strong>@u.HoTen</strong></td>
+                                        <td><span class="small">@u.Email</span></td>
+                                        <td>
+                                            @if (u.VaiTro == "QuanTri" || u.VaiTro == "QuanTriVien")
+                                            {
+                                                <span class="badge bg-pink-bold rounded-pill">Quản trị</span>
+                                            }
+                                            else if (u.VaiTro == "NhanVien")
+                                            {
+                                                <span class="badge bg-info text-dark rounded-pill">Nhân viên</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary rounded-pill">Khách</span>
+                                            }
+                                        </td>
+                                        <td><span class="small text-muted">@u.NgayTao.ToString("dd/MM/yyyy")</span></td>
+                                        <td class="text-center">
+                                            <a asp-controller="QuanLyNguoiDung" asp-action="CapNhat" asp-route-id="@u.MaNguoiDung" class="btn btn-sm btn-outline-primary py-0 px-2" title="Sửa">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <a asp-controller="QuanLyNguoiDung" asp-action="ChiTiet" asp-route-id="@u.MaNguoiDung" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Xem">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </td>
                                     </tr>
                                 }
+                            }
+                            else
+                            {
+                                <tr><td colspan="5" class="text-center text-muted py-4">Trống</td></tr>
                             }
                         </tbody>
                     </table>
@@ -179,4 +234,3 @@
         </div>
     </div>
 </div>
-

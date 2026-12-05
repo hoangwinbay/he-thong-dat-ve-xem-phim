@@ -1,40 +1,34 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienQuanTri.Data;
+using GiaoDienQuanTri.Services;
 
 namespace GiaoDienQuanTri.Controllers
 {
     public class TrangChuController : ControllerBaseMvc
     {
-        private readonly AdminDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public TrangChuController(AdminDbContext context)
+        public TrangChuController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         public async Task<IActionResult> Index()
         {
-            ViewBag.TotalUsers = await _context.NguoiDungs.CountAsync();
-            ViewBag.TotalMovies = await _context.Phims.CountAsync();
-            ViewBag.TotalCinemas = await _context.RapChieus.CountAsync();
-            ViewBag.TotalRooms = await _context.PhongChieus.CountAsync();
-            ViewBag.TotalShowtimes = await _context.SuatChieus.CountAsync();
+            var users = await _gateway.GetNguoiDungsAsync();
+            var phims = await _gateway.GetPhimsAsync();
+            var theLoais = await _gateway.GetTheLoaisAsync();
 
-            var recentMovies = await _context.Phims
-                .OrderByDescending(p => p.MaPhim)
-                .Take(5)
-                .ToListAsync();
+            ViewBag.TotalUsers = users.Count;
+            ViewBag.TotalAdmins = users.Count(u => u.VaiTro == "QuanTri" || u.VaiTro == "QuanTriVien");
+            ViewBag.TotalCustomers = users.Count(u => u.VaiTro == "KhachHang" || string.IsNullOrEmpty(u.VaiTro));
 
-            var todayShowtimes = await _context.SuatChieus
-                .Include(s => s.Phim)
-                .Include(s => s.PhongChieu)
-                .OrderBy(s => s.GioBatDau)
-                .Take(6)
-                .ToListAsync();
+            ViewBag.TotalMovies = phims.Count;
+            ViewBag.TotalShowingMovies = phims.Count(p => p.TrangThai == "DangChieu");
+            ViewBag.TotalUpcomingMovies = phims.Count(p => p.TrangThai == "SapChieu");
+            ViewBag.TotalGenres = theLoais.Count;
 
-            ViewBag.RecentMovies = recentMovies;
-            ViewBag.TodayShowtimes = todayShowtimes;
+            ViewBag.RecentMovies = phims.OrderByDescending(p => p.MaPhim).Take(6).ToList();
+            ViewBag.RecentUsers = users.OrderByDescending(u => u.MaNguoiDung).Take(6).ToList();
 
             return View();
         }
@@ -44,4 +38,3 @@ namespace GiaoDienQuanTri.Controllers
     {
     }
 }
-

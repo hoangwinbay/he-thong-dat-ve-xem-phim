@@ -1,241 +1,258 @@
 @{
-    ViewData["Title"] = "Trang chủ - Vé xem phim trực tuyến";
+    ViewData["Title"] = "Trang chủ";
     var dangChieu = ViewBag.DangChieu as List<GiaoDienKhachHang.Models.Phim> ?? new List<GiaoDienKhachHang.Models.Phim>();
     var sapChieu = ViewBag.SapChieu as List<GiaoDienKhachHang.Models.Phim> ?? new List<GiaoDienKhachHang.Models.Phim>();
+    var topSliderPhims = dangChieu.Take(4).ToList();
 }
 
-<!-- Hero Banner / Carousel -->
-<div id="heroCarousel" class="carousel slide mb-5" data-bs-ride="carousel">
-    <div class="carousel-indicators">
-        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button>
-        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button>
-        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button>
+<div class="page-slider margin-bottom-35">
+    <div id="betaHomeCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="4500">
+        <div class="carousel-indicators">
+            @for (int i = 0; i < (topSliderPhims.Count > 0 ? topSliderPhims.Count : 1); i++)
+            {
+                <button type="button" data-bs-target="#betaHomeCarousel" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")" aria-label="Slide @(i + 1)"></button>
+            }
+        </div>
+
+        <div class="carousel-inner">
+            @if (topSliderPhims.Any())
+            {
+                for (int i = 0; i < topSliderPhims.Count; i++)
+                {
+                    var p = topSliderPhims[i];
+                    <div class="carousel-item @(i == 0 ? "active" : "")" style="background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.78)), url('@p.Poster');">
+                        <div class="container h-100 d-flex align-items-center">
+                            <div class="row align-items-center w-100 py-5">
+                                <div class="col-lg-8 col-md-9 text-white">
+                                    <span class="badge bg-pink-bold text-uppercase px-3 py-2 rounded-pill fw-bold mb-3 d-inline-flex align-items-center gap-2">
+                                        <i class="bi bi-film"></i> ĐANG CHIẾU
+                                    </span>
+                                    <h1 class="display-5 fw-extrabold text-white text-uppercase mb-3" style="letter-spacing: 1px;">
+                                        @p.TenPhim
+                                    </h1>
+                                    <div class="d-flex align-items-center gap-3 text-white-50 mb-3 fs-6">
+                                        <span><i class="bi bi-clock me-1 text-pink-bold"></i>@p.ThoiLuong phút</span>
+                                        <span>•</span>
+                                        <span>@(string.IsNullOrEmpty(p.DoTuoi) ? "P" : p.DoTuoi)</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(p.MoTa))
+                                    {
+                                        <p class="text-white-50 mb-4 d-none d-md-block" style="max-width: 600px; font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                            @p.MoTa
+                                        </p>
+                                    }
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <a asp-controller="DatVe" asp-action="ChonSuatChieu" asp-route-maPhim="@p.MaPhim" class="btn-beta-pink">
+                                            <i class="bi bi-ticket-perforated-fill me-1"></i> Mua vé
+                                        </a>
+                                        <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@p.MaPhim" class="btn-beta-outline">
+                                            <i class="bi bi-info-circle me-1"></i> Chi tiết
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4 col-md-3 d-none d-lg-block text-center">
+                                    <div class="rounded-4 overflow-hidden shadow-lg border border-2 border-white border-opacity-25" style="max-width: 250px; margin: 0 auto; aspect-ratio: 2/3;">
+                                        <img src="@p.Poster" alt="@p.TenPhim" class="w-100 h-100" style="object-fit: cover;" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="carousel-item active" style="background: linear-gradient(135deg, #1f2937, #111827);">
+                    <div class="container h-100 d-flex align-items-center justify-content-center text-center text-white py-5">
+                        <div>
+                            <span class="badge bg-pink-bold px-3 py-2 rounded-pill mb-3">CINEGO</span>
+                            <h1 class="display-4 fw-bold">ĐẶT VÉ XEM PHIM</h1>
+                            <a asp-controller="DatVe" asp-action="ChonSuatChieu" class="btn-beta-pink mt-3">
+                                <i class="bi bi-ticket-perforated-fill me-1"></i> Đặt vé
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#betaHomeCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Trước</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#betaHomeCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Sau</span>
+        </button>
     </div>
-    <div class="carousel-inner" style="max-height: 480px; background: #000;">
-        <div class="carousel-item active" style="height: 480px; position: relative;">
-            <div style="background: linear-gradient(to right, rgba(11,15,25,0.95) 30%, rgba(11,15,25,0.2) 100%), radial-gradient(circle at 70% 50%, rgba(225,29,72,0.4), #0b0f19); height: 100%; display: flex; align-items: center;">
-                <div class="container">
-                    <div class="row align-items-center">
-                        <div class="col-lg-7">
-                            <span class="badge bg-danger mb-2 px-3 py-2 text-uppercase fw-bold">Bom tấn tháng này</span>
-                            <h1 class="display-4 fw-bold text-white mb-3">Đỉnh Cao Trải Nghiệm Điện Ảnh</h1>
-                            <p class="lead text-light mb-4">Trải nghiệm âm thanh vòm Dolby Atmos đa chiều cùng màn hình laser IMAX siêu nét. Đặt vé trước để giữ ngay vị trí ghế VIP trung tâm!</p>
-                            <div class="d-flex gap-3">
-                                <a asp-controller="DatVe" asp-action="ChonSuatChieu" class="btn btn-cinema btn-lg px-4">
-                                    <i class="bi bi-ticket-perforated-fill me-2"></i>Đặt vé ngay
-                                </a>
-                                <a asp-controller="Phim" asp-action="DanhSach" class="btn btn-outline-cinema btn-lg px-4">
-                                    <i class="bi bi-collection-play me-2"></i>Xem tất cả phim
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="carousel-item" style="height: 480px; position: relative;">
-            <div style="background: linear-gradient(to right, rgba(11,15,25,0.95) 30%, rgba(11,15,25,0.2) 100%), radial-gradient(circle at 70% 50%, rgba(245,158,11,0.4), #0b0f19); height: 100%; display: flex; align-items: center;">
-                <div class="container">
-                    <div class="row align-items-center">
-                        <div class="col-lg-7">
-                            <span class="badge bg-warning text-dark mb-2 px-3 py-2 text-uppercase fw-bold">Ưu đãi thành viên</span>
-                            <h1 class="display-4 fw-bold text-white mb-3">Thành Viên CINEBOOKING</h1>
-                            <p class="lead text-light mb-4">Tích điểm đổi bắp nước miễn phí và nhận voucher giảm giá 20% vào mỗi thứ Tư vui vẻ hàng tuần trên toàn hệ thống!</p>
-                            <div class="d-flex gap-3">
-                                <a asp-controller="TaiKhoan" asp-action="DangKy" class="btn btn-warning text-dark fw-bold btn-lg px-4">Đăng ký thành viên</a>
-                                <a asp-controller="DatVe" asp-action="ChonRap" class="btn btn-outline-cinema btn-lg px-4">Khám phá rạp</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="carousel-item" style="height: 480px; position: relative;">
-            <div style="background: linear-gradient(to right, rgba(11,15,25,0.95) 30%, rgba(11,15,25,0.2) 100%), radial-gradient(circle at 70% 50%, rgba(59,130,246,0.4), #0b0f19); height: 100%; display: flex; align-items: center;">
-                <div class="container">
-                    <div class="row align-items-center">
-                        <div class="col-lg-7">
-                            <span class="badge bg-primary mb-2 px-3 py-2 text-uppercase fw-bold">Phòng chiếu Gold Class</span>
-                            <h1 class="display-4 fw-bold text-white mb-3">Ghế Đôi Sweetbox & Ghế VIP Da</h1>
-                            <p class="lead text-light mb-4">Tận hưởng không gian riêng tư, phục vụ nước ngọt và chăn ấm miễn phí cho bạn và người thân.</p>
-                            <div class="d-flex gap-3">
-                                <a asp-controller="DatVe" asp-action="ChonSuatChieu" class="btn btn-cinema btn-lg px-4">Chọn suất chiếu</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-        <span class="carousel-control-prev-icon"></span>
-    </button>
-    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-        <span class="carousel-control-next-icon"></span>
-    </button>
 </div>
 
 <div class="container">
-    <!-- Phim đang chiếu -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold text-white mb-0 d-flex align-items-center gap-2">
-                <span style="display:inline-block; width:4px; height:24px; background:var(--accent-red); border-radius:2px;"></span>
-                PHIM ĐANG CHIẾU
-            </h2>
-            <small class="text-muted">Các bộ phim hot nhất đang được công chiếu tại tất cả các cụm rạp</small>
+    <div class="beta-booking-bar">
+        <div class="beta-booking-bar-title">
+            <i class="bi bi-lightning-charge-fill"></i>
+            <span>MUA VÉ NHANH</span>
         </div>
-        <a asp-controller="Phim" asp-action="DanhSach" asp-route-trangThai="DangChieu" class="btn btn-outline-cinema btn-sm">
-            Xem tất cả (@dangChieu.Count) <i class="bi bi-chevron-right ms-1"></i>
-        </a>
+        <form asp-controller="DatVe" asp-action="ChonSuatChieu" method="get" class="row g-3 align-items-end">
+            <input type="hidden" name="maRap" value="1" />
+            <div class="col-lg-5 col-md-6">
+                <label class="form-label"><i class="bi bi-film me-1 text-pink-bold"></i>Phim</label>
+                <select name="maPhim" class="form-select">
+                    <option value="">Tất cả phim</option>
+                    @foreach (var p in dangChieu)
+                    {
+                        <option value="@p.MaPhim">@p.TenPhim</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label"><i class="bi bi-calendar-event me-1 text-pink-bold"></i>Ngày chiếu</label>
+                <input type="date" name="ngayChieu" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-3 col-md-12">
+                <button type="submit" class="ticket-button-alt w-100" style="height: 42px; border-radius: 8px !important;">
+                    <i class="bi bi-search"></i>
+                    <span>Tìm suất</span>
+                </button>
+            </div>
+        </form>
     </div>
 
-    <div class="row g-4 mb-5">
-        @if (!dangChieu.Any())
-        {
-            <div class="col-12 text-center py-5 text-muted">
-                <i class="bi bi-film fs-1 d-block mb-3"></i>
-                Hiện chưa có phim nào đang chiếu.
-            </div>
-        }
-        else
-        {
-            @foreach (var phim in dangChieu)
+    <div class="tab-films-wrapper text-center">
+        <ul class="nav nav-tabs tab-films" id="betaFilmTabs" role="tablist">
+            <li class="nav-item active" role="presentation">
+                <a class="nav-link active" id="dangchieu-tab" data-bs-toggle="tab" data-bs-target="#tab-dangchieu" type="button" role="tab" aria-controls="tab-dangchieu" aria-selected="true">
+                    ĐANG CHIẾU (@dangChieu.Count)
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="sapchieu-tab" data-bs-toggle="tab" data-bs-target="#tab-sapchieu" type="button" role="tab" aria-controls="tab-sapchieu" aria-selected="false">
+                    SẮP CHIẾU (@sapChieu.Count)
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content" id="betaFilmTabsContent">
+        <div class="tab-pane fade show active" id="tab-dangchieu" role="tabpanel" aria-labelledby="dangchieu-tab" tabindex="0">
+            @if (!dangChieu.Any())
             {
-                <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
-                    <div class="card card-custom h-100">
-                        <div class="poster-wrapper">
-                            @if (!string.IsNullOrEmpty(phim.Poster))
-                            {
-                                <img src="@phim.Poster" alt="@phim.TenPhim" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary">
-                                    <i class="bi bi-image fs-1"></i>
-                                </div>
-                            }
-                            @if (!string.IsNullOrEmpty(phim.DoTuoi))
-                            {
-                                <span class="badge badge-age @(phim.DoTuoi.Contains("18") ? "bg-danger" : phim.DoTuoi.Contains("16") ? "bg-warning text-dark" : "bg-success")">
-                                    @phim.DoTuoi
-                                </span>
-                            }
-                            <span class="badge badge-rating">
-                                <i class="bi bi-star-fill me-1"></i>4.8
-                            </span>
-                        </div>
-                        <div class="card-body d-flex flex-column p-3">
-                            <h6 class="card-title fw-bold text-white mb-1 text-truncate" title="@phim.TenPhim">
-                                @phim.TenPhim
-                            </h6>
-                            <div class="small text-muted mb-2">
-                                <i class="bi bi-clock me-1"></i>@phim.ThoiLuong phút
-                                @if (phim.PhimTheLoais.Any())
-                                {
-                                    <span class="mx-1">•</span>
-                                    <span>@string.Join(", ", phim.PhimTheLoais.Select(t => t.TheLoai?.TenTheLoai).Where(t => t != null).Take(2))</span>
-                                }
-                            </div>
-                            <div class="mt-auto d-flex gap-2 pt-2">
-                                <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim" class="btn btn-outline-secondary btn-sm flex-fill">
-                                    Chi tiết
-                                </a>
-                                <a asp-controller="DatVe" asp-action="ChonSuatChieu" asp-route-maPhim="@phim.MaPhim" class="btn btn-cinema btn-sm flex-fill">
-                                    <i class="bi bi-ticket-perforated me-1"></i>Đặt vé
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+                <div class="text-center py-5 text-muted bg-white rounded-4 border shadow-sm my-4">
+                    <i class="bi bi-film fs-1 d-block mb-2 text-pink-bold"></i>
+                    <h6 class="fw-bold mb-0">Chưa có phim đang chiếu</h6>
                 </div>
             }
-        }
-    </div>
-
-    <!-- Phim sắp chiếu -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold text-white mb-0 d-flex align-items-center gap-2">
-                <span style="display:inline-block; width:4px; height:24px; background:var(--accent-gold); border-radius:2px;"></span>
-                PHIM SẮP CHIẾU
-            </h2>
-            <small class="text-muted">Đón chờ những siêu phẩm điện ảnh sắp đổ bộ phòng vé</small>
-        </div>
-        <a asp-controller="Phim" asp-action="DanhSach" asp-route-trangThai="SapChieu" class="btn btn-outline-cinema btn-sm">
-            Xem tất cả <i class="bi bi-chevron-right ms-1"></i>
-        </a>
-    </div>
-
-    <div class="row g-4 mb-5">
-        @if (!sapChieu.Any())
-        {
-            <div class="col-12 text-center py-5 text-muted">
-                <i class="bi bi-film fs-1 d-block mb-3"></i>
-                Hiện chưa có danh sách phim sắp chiếu.
-            </div>
-        }
-        else
-        {
-            @foreach (var phim in sapChieu)
+            else
             {
-                <div class="col-xl-3 col-lg-4 col-md-6 col-sm-6">
-                    <div class="card card-custom h-100">
-                        <div class="poster-wrapper">
-                            @if (!string.IsNullOrEmpty(phim.Poster))
-                            {
-                                <img src="@phim.Poster" alt="@phim.TenPhim" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary">
-                                    <i class="bi bi-image fs-1"></i>
+                <div class="films-grid">
+                    @foreach (var phim in dangChieu)
+                    {
+                        var theLoaiStr = phim.PhimTheLoais?.Any() == true
+                            ? string.Join(", ", phim.PhimTheLoais.Select(t => t.TheLoai?.TenTheLoai).Where(t => t != null).Take(2))
+                            : "Chiếu rạp";
+                        <div class="film-item">
+                            <div class="product-item no-padding">
+                                <div class="pi-img-wrapper">
+                                    <img class="img-responsive border-radius-20" src="@phim.Poster" alt="@phim.TenPhim" loading="lazy" />
+                                    <span class="film-age-badge @(phim.DoTuoi?.Contains("18") == true ? "bg-danger" : phim.DoTuoi?.Contains("16") == true ? "bg-warning text-dark" : "bg-success")">
+                                        @(string.IsNullOrEmpty(phim.DoTuoi) ? "P" : phim.DoTuoi)
+                                    </span>
+                                    <span class="film-format-badge">2D</span>
+                                    <div class="img-overlay border-radius-20">
+                                        <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim" class="btn-beta-secondary w-100 justify-content-center">
+                                            <i class="bi bi-info-circle me-1"></i> Chi tiết
+                                        </a>
+                                        <a asp-controller="DatVe" asp-action="ChonSuatChieu" asp-route-maPhim="@phim.MaPhim" class="btn-beta-pink w-100 justify-content-center">
+                                            <i class="bi bi-ticket-perforated-fill me-1"></i> Mua vé
+                                        </a>
+                                    </div>
                                 </div>
-                            }
-                            <span class="badge badge-age bg-primary">SẮP CHIẾU</span>
-                        </div>
-                        <div class="card-body d-flex flex-column p-3">
-                            <h6 class="card-title fw-bold text-white mb-1 text-truncate" title="@phim.TenPhim">
-                                @phim.TenPhim
-                            </h6>
-                            <div class="small text-muted mb-2">
-                                <i class="bi bi-calendar-event me-1"></i>Khởi chiếu: @(phim.NgayKhoiChieu?.ToString("dd/MM/yyyy") ?? "Sắp công bố")
                             </div>
-                            <div class="mt-auto pt-2">
-                                <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim" class="btn btn-outline-warning btn-sm w-100">
-                                    Xem Trailer & Thông tin
+
+                            <div class="film-info film-xs-info">
+                                <h3 title="@phim.TenPhim" class="text-center bold margin-top-5">
+                                    <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim">@phim.TenPhim</a>
+                                </h3>
+                                <ul class="list-unstyled font-family-san text-center">
+                                    <li class="text-truncate">@theLoaiStr • @phim.ThoiLuong phút</li>
+                                </ul>
+                            </div>
+
+                            <div class="mt-auto">
+                                <a class="ticket-link" asp-controller="DatVe" asp-action="ChonSuatChieu" asp-route-maPhim="@phim.MaPhim">
+                                    <button type="button" class="ticket-button-alt">
+                                        <i class="bi bi-ticket-perforated-fill ticket-icon"></i>
+                                        <span class="button-text">MUA VÉ</span>
+                                    </button>
                                 </a>
                             </div>
                         </div>
-                    </div>
+                    }
                 </div>
             }
-        }
-    </div>
+        </div>
 
-    <!-- Features Banner -->
-    <div class="card bg-card border-secondary p-4 rounded-4 mb-4">
-        <div class="row text-center g-4">
-            <div class="col-md-3 col-6">
-                <div class="fs-2 text-danger mb-2"><i class="bi bi-tv-fill"></i></div>
-                <h6 class="fw-bold text-white">Màn hình Laser IMAX</h6>
-                <p class="small text-muted mb-0">Độ tương phản siêu sâu và màu sắc chân thực</p>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="fs-2 text-warning mb-2"><i class="bi bi-soundwave"></i></div>
-                <h6 class="fw-bold text-white">Dolby Atmos</h6>
-                <p class="small text-muted mb-0">Hệ thống âm thanh không gian 360 độ cực sống động</p>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="fs-2 text-info mb-2"><i class="bi bi-armchair-fill"></i></div>
-                <h6 class="fw-bold text-white">Ghế VIP & Sweetbox</h6>
-                <p class="small text-muted mb-0">Ghế da nhập khẩu ngả lưng êm ái tối đa</p>
-            </div>
-            <div class="col-md-3 col-6">
-                <div class="fs-2 text-success mb-2"><i class="bi bi-qr-code-scan"></i></div>
-                <h6 class="fw-bold text-white">Vé điện tử QR tiện lợi</h6>
-                <p class="small text-muted mb-0">Vào rạp nhanh chóng không cần xếp hàng in vé</p>
-            </div>
+        <div class="tab-pane fade" id="tab-sapchieu" role="tabpanel" aria-labelledby="sapchieu-tab" tabindex="0">
+            @if (!sapChieu.Any())
+            {
+                <div class="text-center py-5 text-muted bg-white rounded-4 border shadow-sm my-4">
+                    <i class="bi bi-calendar-event fs-1 d-block mb-2 text-pink-bold"></i>
+                    <h6 class="fw-bold mb-0">Chưa có phim sắp chiếu</h6>
+                </div>
+            }
+            else
+            {
+                <div class="films-grid">
+                    @foreach (var phim in sapChieu)
+                    {
+                        <div class="film-item">
+                            <div class="product-item no-padding">
+                                <div class="pi-img-wrapper">
+                                    <img class="img-responsive border-radius-20" src="@phim.Poster" alt="@phim.TenPhim" loading="lazy" />
+                                    <span class="film-age-badge bg-primary">SẮP CHIẾU</span>
+                                    <div class="img-overlay border-radius-20">
+                                        <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim" class="btn-beta-pink w-100 justify-content-center">
+                                            <i class="bi bi-play-circle-fill me-1"></i> Trailer
+                                        </a>
+                                        <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim" class="btn-beta-secondary w-100 justify-content-center">
+                                            <i class="bi bi-info-circle me-1"></i> Chi tiết
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="film-info film-xs-info">
+                                <h3 title="@phim.TenPhim" class="text-center bold margin-top-5">
+                                    <a asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim">@phim.TenPhim</a>
+                                </h3>
+                                <ul class="list-unstyled font-family-san text-center">
+                                    <li>@(phim.NgayKhoiChieu?.ToString("dd/MM/yyyy") ?? "Sắp ra mắt") • @phim.ThoiLuong phút</li>
+                                </ul>
+                            </div>
+
+                            <div class="mt-auto">
+                                <a class="ticket-link" asp-controller="Phim" asp-action="ChiTiet" asp-route-id="@phim.MaPhim">
+                                    <button type="button" class="btn-beta-secondary w-100">
+                                        <i class="bi bi-play-circle-fill ticket-icon"></i>
+                                        <span class="button-text">CHI TIẾT</span>
+                                    </button>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#betaFilmTabs button, #betaFilmTabs a').on('shown.bs.tab', function (e) {
+                $('#betaFilmTabs li').removeClass('active');
+                $(e.target).closest('li').addClass('active');
+            });
+        });
+    </script>
+}

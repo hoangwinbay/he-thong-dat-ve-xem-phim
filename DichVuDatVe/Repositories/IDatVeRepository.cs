@@ -10,6 +10,7 @@ namespace DichVuDatVe.Repositories
         Task<List<GheSuatChieu>> GetGheSuatChieusAsync(List<int> ids);
         Task<DatVe> CreateAsync(DatVe datVe);
         Task UpdateAsync(DatVe datVe);
+        Task DeleteAsync(DatVe datVe);
         Task UpdateGheSuatChieusAsync(List<GheSuatChieu> ghes);
     }
 }

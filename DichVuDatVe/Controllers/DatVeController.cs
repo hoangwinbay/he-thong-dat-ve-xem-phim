@@ -110,5 +110,19 @@ namespace DichVuDatVe.Controllers
             }
             return Ok(new { message = $"Đã hủy đơn đặt vé {id} thành công và giải phóng ghế." });
         }
+
+        /// <summary>
+        /// Xóa đơn đặt vé
+        /// </summary>
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var success = await _service.DeleteAsync(id);
+            if (!success)
+            {
+                return NotFound(new { message = $"Không tìm thấy đơn đặt vé với mã {id}" });
+            }
+            return Ok(new { message = $"Đã xóa đơn đặt vé {id} thành công." });
+        }
     }
 }

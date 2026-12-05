@@ -97,6 +97,27 @@ namespace DichVuQuanLyPhim.DTOs
         public string? Trailer { get; set; }
         public string TrangThai { get; set; } = string.Empty;
         public List<string> TheLoai { get; set; } = new();
+        public List<TheLoaiSimpleDTO> TheLoais { get; set; } = new();
+    }
+
+    public class TheLoaiSimpleDTO
+    {
+        public int MaTheLoai { get; set; }
+        public string TenTheLoai { get; set; } = string.Empty;
+    }
+
+    public class TheLoaiDTO
+    {
+        public int MaTheLoai { get; set; }
+        public string TenTheLoai { get; set; } = string.Empty;
+        public int SoLuongPhim { get; set; }
+    }
+
+    public class ThemCapNhatTheLoaiDTO
+    {
+        [Required(ErrorMessage = "Tên thể loại không được để trống")]
+        [MaxLength(100)]
+        public string TenTheLoai { get; set; } = string.Empty;
     }
 }
 

@@ -10,6 +10,13 @@ namespace DichVuQuanLyPhim.Repositories
         Task UpdateAsync(Phim phim, List<int>? theLoaiIds);
         Task DeleteAsync(int id);
         Task SaveChangesAsync();
+
+        Task<IEnumerable<TheLoai>> GetAllTheLoaiAsync();
+        Task<TheLoai?> GetTheLoaiByIdAsync(int id);
+        Task<bool> ExistsTheLoaiByNameAsync(string tenTheLoai, int? excludeId = null);
+        Task<TheLoai> AddTheLoaiAsync(TheLoai theLoai);
+        Task UpdateTheLoaiAsync(TheLoai theLoai);
+        Task DeleteTheLoaiAsync(int id);
     }
 }
 

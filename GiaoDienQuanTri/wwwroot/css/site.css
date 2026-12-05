@@ -1,22 +1,409 @@
-html {
-  font-size: 14px;
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600;1,700&display=swap');
+
+/* ==========================================================================
+   CINEGO ADMIN THEME - SYNCHRONIZED WITH CUSTOMER UI (BOLD DEEP PINK #D81B60)
+   Typography: Montserrat | Background: #f8f8f8 | Primary: #d81b60
+   ========================================================================== */
+
+:root {
+    --beta-font: 'Montserrat', sans-serif;
+    --bs-font-sans-serif: var(--beta-font) !important;
+    --bs-body-font-family: var(--beta-font) !important;
+
+    --beta-pink: #d81b60;
+    --beta-pink-hover: #ad1457;
+    --beta-pink-dark: #c2185b;
+    --beta-pink-darker: #880e4f;
+    --beta-pink-light: #ec407a;
+    --beta-pink-subtle: #fce4ec;
+    --beta-pink-border: #f48fb1;
+
+    --beta-bg: #f8f8f8;
+    --beta-card-bg: #ffffff;
+    --beta-text: #333333;
+    --beta-text-muted: #666666;
+    --beta-border: #e5e5e5;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+html, body {
+    background-color: var(--beta-bg);
+    color: var(--beta-text);
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+*, *::before, *::after {
+    font-family: 'Montserrat', sans-serif;
+    box-sizing: border-box;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+.bi, [class^="bi-"], [class*=" bi-"], i.bi, .fa, [class^="fa-"] {
+    font-family: "bootstrap-icons" !important;
 }
 
-body {
-  margin-bottom: 60px;
+a {
+    color: var(--beta-pink);
+    text-decoration: none;
+    transition: color 0.25s ease;
+}
+
+a:hover {
+    color: var(--beta-pink-hover);
+    text-decoration: none;
+}
+
+.text-pink-bold {
+    color: var(--beta-pink) !important;
+}
+
+.bg-pink-bold {
+    background-color: var(--beta-pink) !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   TWO-TIER HEADER (.main-header, .pre-header, .header)
+   ========================================================================== */
+
+.main-header {
+    width: 100%;
+    z-index: 999;
+}
+
+.pre-header {
+    background: var(--beta-pink);
+    color: #ffffff;
+    padding: 6px 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.pre-header a {
+    color: #ffffff !important;
+    transition: opacity 0.2s ease;
+}
+
+.pre-header a:hover {
+    opacity: 0.85;
+}
+
+.header {
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    position: relative;
+    padding: 10px 0;
+}
+
+.site-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.site-logo-badge {
+    background-color: var(--beta-pink);
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    padding: 5px 13px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(216, 27, 96, 0.3);
+}
+
+.site-logo-text {
+    font-size: 21px;
+    font-weight: 800;
+    color: #222222;
+    letter-spacing: 1.5px;
+}
+
+.site-logo-admin-tag {
+    background-color: var(--beta-pink-subtle);
+    color: var(--beta-pink);
+    border: 1px solid var(--beta-pink-border);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+
+.header-navigation {
+    font: 13px 'Montserrat', sans-serif;
+    text-transform: uppercase;
+}
+
+.header-navigation ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.header-navigation > ul > li > a {
+    color: #333333;
+    display: block;
+    padding: 10px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.2s ease;
+}
+
+.header-navigation > ul > li > a:hover,
+.header-navigation > ul > li.active > a {
+    color: var(--beta-pink) !important;
+}
+
+.header-navigation > ul > li.active > a::after,
+.header-navigation > ul > li > a:hover::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 10px;
+    right: 10px;
+    height: 3px;
+    background-color: var(--beta-pink);
+    border-radius: 2px;
+}
+
+/* ==========================================================================
+   CINEGO BUTTONS & BOOTSTRAP UNIFICATION
+   ========================================================================== */
+
+.btn-beta-pink {
+    background-color: var(--beta-pink);
+    border: 1px solid var(--beta-pink);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 18px;
+    transition: all 0.25s ease;
+}
+
+.btn-beta-pink:hover {
+    background-color: var(--beta-pink-hover);
+    border-color: var(--beta-pink-hover);
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(216, 27, 96, 0.28);
+}
+
+.btn-beta-outline {
+    background-color: #ffffff;
+    border: 1.5px solid var(--beta-pink);
+    color: var(--beta-pink) !important;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 7px 16px;
+    transition: all 0.25s ease;
+}
+
+.btn-beta-outline:hover {
+    background-color: var(--beta-pink);
+    color: #ffffff !important;
+}
+
+.btn-primary {
+    background-color: var(--beta-pink) !important;
+    border-color: var(--beta-pink) !important;
+    font-weight: 600;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--beta-pink-hover) !important;
+    border-color: var(--beta-pink-hover) !important;
+}
+
+.btn-outline-primary {
+    color: var(--beta-pink) !important;
+    border-color: var(--beta-pink) !important;
+    font-weight: 600;
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--beta-pink) !important;
+    border-color: var(--beta-pink) !important;
+    color: #ffffff !important;
+}
+
+.text-primary {
+    color: var(--beta-pink) !important;
+}
+
+.bg-primary {
+    background-color: var(--beta-pink) !important;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--beta-pink);
+    box-shadow: 0 0 0 0.2rem rgba(216, 27, 96, 0.18);
+}
+
+/* ==========================================================================
+   ADMIN SIDEBAR (.admin-sidebar)
+   ========================================================================== */
+
+.admin-sidebar {
+    background: #ffffff;
+    border: 1px solid #ececec;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.admin-sidebar-header {
+    background: linear-gradient(135deg, var(--beta-pink) 0%, var(--beta-pink-darker) 100%);
+    color: #ffffff;
+    padding: 14px 16px;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.admin-sidebar-group {
+    background-color: #fafafa;
+    color: #888888;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    padding: 9px 16px 6px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.admin-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    color: #333333;
+    font-size: 13.5px;
+    font-weight: 500;
+    border-left: 4px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.admin-sidebar-link i {
+    font-size: 15px;
+    color: var(--beta-pink);
+    width: 18px;
+    text-align: center;
+}
+
+.admin-sidebar-link:hover {
+    background-color: #fff5f8;
+    color: var(--beta-pink);
+}
+
+.admin-sidebar-link.active {
+    background-color: var(--beta-pink-subtle);
+    color: var(--beta-pink);
+    font-weight: 700;
+    border-left-color: var(--beta-pink);
+}
+
+/* ==========================================================================
+   CARDS, TABLES & DASHBOARD KPI
+   ========================================================================== */
+
+.card {
+    border: 1px solid #ececec;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    background-color: #ffffff;
+}
+
+.card-header {
+    border-top-left-radius: 12px !important;
+    border-top-right-radius: 12px !important;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.table > :not(caption) > * > * {
+    vertical-align: middle;
+}
+
+.table thead th {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #555555;
+    background-color: #fafafa;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #fff5f8;
+}
+
+.poster-thumb {
+    width: 45px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.badge-rating {
+    font-size: 0.75rem;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+.kpi-card {
+    border: 1px solid #ececec;
+    border-radius: 12px;
+    padding: 18px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(216, 27, 96, 0.12);
+}
+
+.kpi-card-primary {
+    background: linear-gradient(135deg, var(--beta-pink) 0%, var(--beta-pink-darker) 100%);
+    border: none;
+    color: #ffffff;
+}
+
+.kpi-card-accent {
+    border-top: 3px solid var(--beta-pink);
+}
+
+.kpi-icon-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.kpi-icon-pink {
+    background-color: var(--beta-pink-subtle);
+    color: var(--beta-pink);
+}
+
+.admin-footer {
+    background: #ffffff;
+    border-top: 3px solid var(--beta-pink);
+    color: var(--beta-text-muted);
 }

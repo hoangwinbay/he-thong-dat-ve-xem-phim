@@ -124,6 +124,32 @@ namespace DichVuDatVe.Services
             return await CapNhatTrangThaiAsync(id, "DaHuy");
         }
 
+        public async Task<bool> DeleteAsync(int id)
+        {
+            var datVe = await _repo.GetByIdAsync(id);
+            if (datVe == null) return false;
+
+            if (datVe.TrangThai != "DaHuy")
+            {
+                var ghes = datVe.ChiTietDatVes
+                    .Where(ct => ct.GheSuatChieu != null)
+                    .Select(ct => ct.GheSuatChieu!)
+                    .ToList();
+                foreach (var g in ghes)
+                {
+                    g.TrangThai = "Trong";
+                    g.ThoiGianHetHan = null;
+                }
+                if (ghes.Any())
+                {
+                    await _repo.UpdateGheSuatChieusAsync(ghes);
+                }
+            }
+
+            await _repo.DeleteAsync(datVe);
+            return true;
+        }
+
         private static DonDatVeDTO MapToDTO(DatVe dv)
         {
             return new DonDatVeDTO
@@ -147,6 +173,7 @@ namespace DichVuDatVe.Services
                 TrangThai = dv.TrangThai,
                 DanhSachGhe = dv.ChiTietDatVes.Select(ct => new ChiTietGheDatDTO
                 {
+                    MaChiTiet = ct.MaChiTiet,
                     MaGheSuatChieu = ct.MaGheSuatChieu,
                     MaGhe = ct.GheSuatChieu?.MaGhe ?? 0,
                     HangGhe = ct.GheSuatChieu?.GheNgoi?.HangGhe ?? "",

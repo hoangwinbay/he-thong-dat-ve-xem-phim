@@ -1,59 +1,155 @@
 @model IEnumerable<GiaoDienKhachHang.Models.RapChieu>
 @{
-    ViewData["Title"] = "Hệ thống cụm rạp";
+    ViewData["Title"] = "Thông tin Rạp Chiếu Phim CineGo";
+    var rap = Model.FirstOrDefault() ?? new GiaoDienKhachHang.Models.RapChieu
+    {
+        MaRap = 1,
+        TenRap = "Rạp Chiếu Phim CineGo",
+        DiaChi = "Tầng 3, TTTM Golden West, Số 2 Lê Văn Thiêm, Thanh Xuân, Hà Nội",
+        SoDienThoai = "1900 6868",
+        TrangThai = true
+    };
     var phim = ViewBag.Phim as GiaoDienKhachHang.Models.Phim;
 }
 
 <div class="container mt-4 mb-5">
-    <div class="text-center mb-4">
-        <h2 class="text-white fw-bold">HỆ THỐNG CỤM RẠP CINEBOOKING</h2>
-        <p class="text-muted">Trải nghiệm rạp chiếu phim hiện đại với công nghệ hình ảnh & âm thanh tiêu chuẩn quốc tế</p>
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">Thông tin rạp chiếu</li>
+        </ol>
+    </nav>
+
+    <div class="text-center mb-5">
+        <span class="badge bg-white text-pink-bold border border-danger-subtle px-3 py-2 rounded-pill fw-bold text-uppercase small mb-2 shadow-sm">
+            <i class="bi bi-geo-alt-fill me-1"></i>Rạp Chiếu Phim Hiện Đại
+        </span>
+        <h2 class="fw-bold text-dark mb-2 text-uppercase">@rap.TenRap</h2>
+        <p class="text-muted" style="max-width: 650px; margin: 0 auto;">
+            Trải nghiệm không gian chiếu phim đẳng cấp với công nghệ màn chiếu Laser siêu nét, âm thanh vòm Dolby Atmos tiêu chuẩn quốc tế và dịch vụ đặt vé tối ưu nhất.
+        </p>
         @if (phim != null)
         {
-            <div class="alert alert-info d-inline-block py-2 px-4 border-0">
-                <i class="bi bi-info-circle me-2"></i>Đang lọc rạp cho phim: <strong>@phim.TenPhim</strong>
+            <div class="alert alert-info d-inline-block py-2 px-4 border-0 mt-3 shadow-sm rounded-pill">
+                <i class="bi bi-info-circle me-2"></i>Đang xem thông tin rạp cho phim: <strong>@phim.TenPhim</strong>
             </div>
         }
     </div>
 
-    <div class="row g-4">
-        @foreach (var rap in Model)
-        {
-            <div class="col-lg-6">
-                <div class="card bg-card border-secondary rounded-4 h-100 p-4">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
+    <!-- Main Cinema Profile Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+        <div class="row g-0">
+            <div class="col-lg-5 text-white p-5 d-flex flex-column justify-content-between" style="background: var(--beta-gradient-pink);">
+                <div>
+                    <span class="badge bg-white text-pink-bold rounded-pill px-3 py-2 fw-bold mb-3 shadow-sm">
+                        <i class="bi bi-film me-1"></i>CINEGO FLAGSHIP CINEMA
+                    </span>
+                    <h3 class="fw-bold text-white mb-3">@rap.TenRap</h3>
+                    <p class="text-white-50 mb-4" style="line-height: 1.7;">
+                        Rạp chiếu phim hiện đại được trang bị đầy đủ các phòng chiếu công nghệ cao: IMAX Laser, ScreenX toàn cảnh, Gold Class VIP và Dolby Atmos sống động.
+                    </p>
+                    <div class="d-flex flex-column gap-3 text-white small">
                         <div>
-                            <h4 class="text-white fw-bold mb-1">
-                                <i class="bi bi-building text-danger me-2"></i>@rap.TenRap
-                            </h4>
-                            <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>@rap.DiaChi</p>
-                            @if (!string.IsNullOrEmpty(rap.SoDienThoai))
-                            {
-                                <span class="badge bg-dark border border-secondary text-light">
-                                    <i class="bi bi-telephone me-1"></i>@rap.SoDienThoai
-                                </span>
-                            }
+                            <i class="bi bi-geo-alt-fill me-2 fs-5"></i>
+                            <strong>Địa chỉ:</strong> @rap.DiaChi
                         </div>
-                        <span class="badge bg-success">Đang hoạt động</span>
-                    </div>
-
-                    <div class="border-top border-secondary pt-3 mt-auto d-flex gap-2">
-                        @if (phim != null)
-                        {
-                            <a asp-action="ChonSuatChieu" asp-route-maPhim="@phim.MaPhim" asp-route-maRap="@rap.MaRap" class="btn btn-cinema flex-fill">
-                                <i class="bi bi-clock me-1"></i>Xem suất chiếu phim này
-                            </a>
-                        }
-                        else
-                        {
-                            <a asp-action="ChonSuatChieu" asp-route-maRap="@rap.MaRap" class="btn btn-cinema flex-fill">
-                                <i class="bi bi-calendar3 me-1"></i>Xem tất cả suất chiếu
-                            </a>
-                        }
+                        <div>
+                            <i class="bi bi-telephone-fill me-2 fs-5"></i>
+                            <strong>Hotline:</strong> @(string.IsNullOrEmpty(rap.SoDienThoai) ? "1900 6868" : rap.SoDienThoai) (8:00 - 22:00)
+                        </div>
+                        <div>
+                            <i class="bi bi-clock-fill me-2 fs-5"></i>
+                            <strong>Giờ mở cửa:</strong> 08:00 - 23:30 tất cả các ngày trong tuần
+                        </div>
+                        <div>
+                            <i class="bi bi-shield-check me-2 fs-5"></i>
+                            <strong>Trạng thái:</strong> <span class="badge bg-success text-white">Đang hoạt động đón khách</span>
+                        </div>
                     </div>
                 </div>
+
+                <div class="mt-4 pt-3 border-top border-white-50">
+                    <a asp-action="ChonSuatChieu" asp-route-maPhim="@(phim?.MaPhim)" class="btn btn-light text-pink-bold fw-bold px-4 py-2 rounded-pill shadow-sm">
+                        <i class="bi bi-calendar3 me-2"></i>Xem Lịch Chiếu &amp; Đặt Vé Ngay
+                    </a>
+                </div>
             </div>
-        }
+
+            <div class="col-lg-7 p-4 p-md-5 bg-white">
+                <h5 class="fw-bold text-dark mb-4 text-uppercase border-bottom pb-2">
+                    <i class="bi bi-stars text-pink-bold me-2"></i>Tiện Ích &amp; Công Nghệ Phòng Chiếu
+                </h5>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3 h-100 bg-light">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-display text-pink-bold me-2"></i>Màn Chiếu Laser 4K</h6>
+                            <p class="text-muted small mb-0">Độ tương phản và sắc nét vượt trội, góc nhìn rộng toàn cảnh.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3 h-100 bg-light">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-soundwave text-pink-bold me-2"></i>Dolby Atmos 360°</h6>
+                            <p class="text-muted small mb-0">Âm thanh đa chiều chân thực, hiệu ứng vòm phủ khắp khán phòng.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3 h-100 bg-light">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-cup-hot-fill text-pink-bold me-2"></i>Bắp Nước CineGo</h6>
+                            <p class="text-muted small mb-0">Bắp rang bơ nóng giòn thơm ngon cùng đồ uống pha chế tươi mới.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 border rounded-3 h-100 bg-light">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-qr-code-scan text-pink-bold me-2"></i>Vé Điện Tử Thông Minh</h6>
+                            <p class="text-muted small mb-0">Quét mã QR vào phòng chiếu không cần xếp hàng đổi vé giấy.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold text-dark mb-3 text-uppercase border-bottom pb-2">
+                    <i class="bi bi-tag-fill text-pink-bold me-2"></i>Bảng Giá Vé Tiêu Chuẩn
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm text-center align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Loại phòng / Suất</th>
+                                <th>Thứ 2 - Thứ 5</th>
+                                <th>Thứ 6, T7, CN</th>
+                                <th>HSSV &amp; U22</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-semibold text-start ps-3">2D Tiêu chuẩn</td>
+                                <td>65.000 đ</td>
+                                <td>80.000 đ</td>
+                                <td>55.000 đ</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold text-start ps-3">3D / Dolby Atmos</td>
+                                <td>85.000 đ</td>
+                                <td>105.000 đ</td>
+                                <td>75.000 đ</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold text-start ps-3">IMAX Laser / ScreenX</td>
+                                <td>110.000 đ</td>
+                                <td>135.000 đ</td>
+                                <td>95.000 đ</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold text-start ps-3">Gold Class VIP (Sofa)</td>
+                                <td>150.000 đ</td>
+                                <td>180.000 đ</td>
+                                <td>140.000 đ</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
-

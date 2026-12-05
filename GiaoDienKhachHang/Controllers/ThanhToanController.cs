@@ -1,34 +1,21 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
-using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class ThanhToanController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public ThanhToanController(CustomerDbContext context)
+        public ThanhToanController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         [HttpGet]
         public async Task<IActionResult> Index(int maDatVe)
         {
-            var datVe = await _context.DatVes
-                .Include(dv => dv.NguoiDung)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.Phim)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.PhongChieu)
-                        .ThenInclude(pc => pc!.RapChieu)
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                        .ThenInclude(gsc => gsc!.GheNgoi)
-                .FirstOrDefaultAsync(dv => dv.MaDatVe == maDatVe);
-
+            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
             if (datVe == null)
             {
                 TempData["Error"] = "Không tìm thấy đơn đặt vé cần thanh toán.";
@@ -37,11 +24,8 @@ namespace GiaoDienKhachHang.Controllers
 
             if (datVe.TrangThai == "DaThanhToan")
             {
-                var existingTT = await _context.ThanhToans
-                    .OrderByDescending(t => t.NgayThanhToan)
-                    .FirstOrDefaultAsync(t => t.MaDatVe == maDatVe && t.TrangThai == "ThanhCong");
-
-                if (existingTT != null)
+                var existingTT = await _gateway.GetThanhToanByDatVeIdAsync(maDatVe);
+                if (existingTT != null && existingTT.TrangThai == "ThanhCong")
                 {
                     return RedirectToAction(nameof(ThanhCong), new { id = existingTT.MaThanhToan });
                 }
@@ -60,11 +44,7 @@ namespace GiaoDienKhachHang.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> XuLyThanhToan(int maDatVe, string phuongThuc)
         {
-            var datVe = await _context.DatVes
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                .FirstOrDefaultAsync(dv => dv.MaDatVe == maDatVe);
-
+            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
             if (datVe == null)
             {
                 TempData["Error"] = "Không tìm thấy đơn đặt vé.";
@@ -78,83 +58,34 @@ namespace GiaoDienKhachHang.Controllers
             }
 
             string phuongThucChuan = string.IsNullOrWhiteSpace(phuongThuc) ? "VNPAY" : phuongThuc;
-            string maGiaoDich = $"TXN-{phuongThucChuan.ToUpper()}-{DateTime.Now:yyyyMMddHHmmss}-{maDatVe}";
 
-            var thanhToan = new ThanhToan
+            // 1. Gọi Dịch vụ Thanh toán tạo giao dịch & cập nhật trạng thái đơn/ghế
+            var ttResult = await _gateway.TaoGiaoDichThanhToanAsync(maDatVe, phuongThucChuan);
+            if (!ttResult.Success || ttResult.Data == null)
             {
-                MaDatVe = maDatVe,
-                PhuongThuc = phuongThucChuan,
-                MaGiaoDich = maGiaoDich,
-                SoTien = datVe.TongTien,
-                NgayThanhToan = DateTime.Now,
-                TrangThai = "ThanhCong"
-            };
-
-            _context.ThanhToans.Add(thanhToan);
-
-            // Cập nhật trạng thái đơn vé
-            datVe.TrangThai = "DaThanhToan";
-
-            // Cập nhật trạng thái ghế sang DaDat
-            foreach (var ct in datVe.ChiTietDatVes)
-            {
-                if (ct.GheSuatChieu != null)
-                {
-                    ct.GheSuatChieu.TrangThai = "DaDat";
-                    ct.GheSuatChieu.ThoiGianHetHan = null;
-                }
-
-                // Phát hành vé điện tử & mã QR tương ứng
-                var existingVe = await _context.VeDienTus.FirstOrDefaultAsync(v => v.MaChiTiet == ct.MaChiTiet);
-                if (existingVe == null)
-                {
-                    var qrCode = $"CGV-{datVe.MaDatVe}-{ct.MaChiTiet}-{Guid.NewGuid().ToString("N")[..8].ToUpper()}";
-                    _context.VeDienTus.Add(new VeDienTu
-                    {
-                        MaChiTiet = ct.MaChiTiet,
-                        MaQR = qrCode,
-                        NgayPhatHanh = DateTime.Now,
-                        TrangThai = "ChuaSuDung"
-                    });
-                }
+                TempData["Error"] = ttResult.ErrorMessage ?? "Xử lý thanh toán thất bại.";
+                return RedirectToAction(nameof(Index), new { maDatVe });
             }
 
-            // Gửi thông báo xác nhận đặt vé thành công (Dịch vụ Thông báo)
-            _context.ThongBaos.Add(new ThongBao
-            {
-                MaNguoiDung = datVe.MaNguoiDung,
-                TieuDe = $"Đặt vé thành công đơn #{datVe.MaDatVe}!",
-                NoiDung = $"Giao dịch thanh toán {datVe.TongTien:N0} đ thành công qua {phuongThucChuan}. Vé điện tử và mã QR đã được tạo sẵn trong mục Vé Điện Tử. Chúc quý khách xem phim vui vẻ!",
-                NgayGui = DateTime.Now,
-                DaDoc = false
-            });
+            // 2. Gọi Dịch vụ Vé điện tử phát hành vé & mã QR
+            await _gateway.PhatHanhVeAsync(maDatVe);
 
-            await _context.SaveChangesAsync();
+            // 3. Gọi Dịch vụ Thông báo gửi biên lai cho khách hàng
+            await _gateway.GuiThongBaoAsync(
+                datVe.MaNguoiDung,
+                $"Đặt vé thành công đơn #{datVe.MaDatVe}!",
+                $"Giao dịch thanh toán {datVe.TongTien:N0} đ thành công qua {phuongThucChuan}. Vé điện tử và mã QR đã được tạo sẵn trong mục Vé Điện Tử. Chúc quý khách xem phim vui vẻ!");
 
-            return RedirectToAction(nameof(ThanhCong), new { id = thanhToan.MaThanhToan });
+            return RedirectToAction(nameof(ThanhCong), new { id = ttResult.Data.MaThanhToan });
         }
 
         [HttpGet]
         public async Task<IActionResult> ThanhCong(int id)
         {
-            var thanhToan = await _context.ThanhToans
-                .Include(tt => tt.DatVe)
-                    .ThenInclude(dv => dv!.NguoiDung)
-                .Include(tt => tt.DatVe)
-                    .ThenInclude(dv => dv!.SuatChieu)
-                        .ThenInclude(sc => sc!.Phim)
-                .Include(tt => tt.DatVe)
-                    .ThenInclude(dv => dv!.SuatChieu)
-                        .ThenInclude(sc => sc!.PhongChieu)
-                            .ThenInclude(pc => pc!.RapChieu)
-                .Include(tt => tt.DatVe)
-                    .ThenInclude(dv => dv!.ChiTietDatVes)
-                        .ThenInclude(ct => ct.GheSuatChieu)
-                            .ThenInclude(gsc => gsc!.GheNgoi)
-                .FirstOrDefaultAsync(tt => tt.MaThanhToan == id);
-
+            var thanhToan = await _gateway.GetThanhToanByIdAsync(id);
             if (thanhToan == null) return NotFound();
 
+            thanhToan.DatVe = await _gateway.GetDatVeByIdAsync(thanhToan.MaDatVe);
             return View(thanhToan);
         }
     }

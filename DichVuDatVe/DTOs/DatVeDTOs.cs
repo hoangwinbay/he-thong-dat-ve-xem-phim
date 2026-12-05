@@ -23,6 +23,7 @@ namespace DichVuDatVe.DTOs
 
     public class ChiTietGheDatDTO
     {
+        public int MaChiTiet { get; set; }
         public int MaGheSuatChieu { get; set; }
         public int MaGhe { get; set; }
         public string HangGhe { get; set; } = string.Empty;

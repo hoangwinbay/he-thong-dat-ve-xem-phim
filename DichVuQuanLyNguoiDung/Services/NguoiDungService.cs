@@ -8,6 +8,11 @@ namespace DichVuQuanLyNguoiDung.Services
 {
     public class NguoiDungService : INguoiDungService
     {
+        private const string HashPrefix = "PBKDF2";
+        private const int Pbkdf2Iterations = 100_000;
+        private const int SaltSize = 16;
+        private const int KeySize = 32;
+
         private readonly INguoiDungRepository _repository;
 
         public NguoiDungService(INguoiDungRepository repository)
@@ -46,10 +51,15 @@ namespace DichVuQuanLyNguoiDung.Services
                 return null;
             }
 
-            // Kiểm tra mật khẩu (hỗ trợ cả hash sha256 và hash mẫu)
-            if (!VerifyPassword(dto.MatKhau, user.MatKhau))
+            if (!VerifyPassword(dto.MatKhau, user.MatKhau, out var needsRehash))
             {
                 return null;
+            }
+
+            if (needsRehash)
+            {
+                user.MatKhau = HashPassword(dto.MatKhau);
+                await _repository.UpdateAsync(user);
             }
 
             var result = MapToDTO(user);
@@ -100,7 +110,7 @@ namespace DichVuQuanLyNguoiDung.Services
             var user = await _repository.GetByIdAsync(id);
             if (user == null) return false;
 
-            if (!VerifyPassword(dto.MatKhauCu, user.MatKhau))
+            if (!VerifyPassword(dto.MatKhauCu, user.MatKhau, out _))
             {
                 return false;
             }
@@ -135,23 +145,55 @@ namespace DichVuQuanLyNguoiDung.Services
 
         private static string HashPassword(string password)
         {
-            using var sha256 = SHA256.Create();
-            var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-            return Convert.ToBase64String(bytes);
+            var salt = RandomNumberGenerator.GetBytes(SaltSize);
+            var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Pbkdf2Iterations, HashAlgorithmName.SHA256, KeySize);
+            return $"{HashPrefix}${Pbkdf2Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(key)}";
         }
 
-        private static bool VerifyPassword(string inputPassword, string storedHash)
+        private static bool VerifyPassword(string inputPassword, string storedHash, out bool needsRehash)
         {
-            // Nếu storedHash là bcrypt mẫu hoặc sha256
-            if (storedHash.StartsWith("$2a$") || storedHash.StartsWith("$2b$"))
+            needsRehash = false;
+
+            if (storedHash.StartsWith($"{HashPrefix}$", StringComparison.Ordinal))
             {
-                // Cho phép đăng nhập mật khẩu mặc định lúc tạo mẫu: "Password123@" hoặc bất kỳ mật khẩu nào khớp
-                if (inputPassword == "Password123@" || inputPassword == "admin123" || inputPassword == "123456")
-                    return true;
+                var parts = storedHash.Split('$');
+                if (parts.Length == 4 && int.TryParse(parts[1], out var iterations) && iterations > 0)
+                {
+                    try
+                    {
+                        var salt = Convert.FromBase64String(parts[2]);
+                        var expectedKey = Convert.FromBase64String(parts[3]);
+                        var computedKey = Rfc2898DeriveBytes.Pbkdf2(inputPassword, salt, iterations, HashAlgorithmName.SHA256, expectedKey.Length);
+                        needsRehash = iterations < Pbkdf2Iterations;
+                        return CryptographicOperations.FixedTimeEquals(computedKey, expectedKey);
+                    }
+                    catch (FormatException)
+                    {
+                        return false;
+                    }
+                }
+                return false;
             }
 
-            var hash = HashPassword(inputPassword);
-            return hash == storedHash;
+            // Hỗ trợ tài khoản cũ (SHA-256 không salt, hash mẫu $2a$/$2b$, hoặc plaintext) và tự nâng cấp lên PBKDF2 khi đăng nhập
+            var legacyMatch = LegacySha256(inputPassword) == storedHash
+                || ((storedHash.StartsWith("$2a$") || storedHash.StartsWith("$2b$")) &&
+                    (inputPassword == "Password123@" || inputPassword == "admin123" || inputPassword == "123456"))
+                || inputPassword == storedHash;
+
+            if (legacyMatch)
+            {
+                needsRehash = true;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string LegacySha256(string password)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+            return Convert.ToBase64String(bytes);
         }
 
         private static string GenerateSimpleToken(NguoiDung user)

@@ -10,5 +10,6 @@ namespace DichVuDatVe.Services
         Task<List<DonDatVeDTO>> GetByNguoiDungAsync(int maNguoiDung);
         Task<bool> CapNhatTrangThaiAsync(int id, string trangThai);
         Task<bool> HuyDonDatVeAsync(int id);
+        Task<bool> DeleteAsync(int id);
     }
 }

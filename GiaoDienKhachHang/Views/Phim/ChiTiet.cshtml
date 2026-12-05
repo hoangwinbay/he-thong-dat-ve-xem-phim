@@ -1,6 +1,6 @@
-﻿@model GiaoDienKhachHang.Models.Phim
+@model GiaoDienKhachHang.Models.Phim
 @{
-    ViewData["Title"] = Model.TenPhim;
+    ViewData["Title"] = Model.TenPhim + " - CineGo";
     var suatChieus = ViewBag.SuatChieus as List<GiaoDienKhachHang.Models.SuatChieu> ?? new List<GiaoDienKhachHang.Models.SuatChieu>();
     var groupedByDate = suatChieus.GroupBy(s => s.NgayChieu.Date).OrderBy(g => g.Key);
     var danhGias = ViewBag.DanhGias as List<GiaoDienKhachHang.Models.DanhGiaPhim> ?? new List<GiaoDienKhachHang.Models.DanhGiaPhim>();
@@ -10,59 +10,59 @@
 
 <div class="container mt-4 mb-5">
     <!-- Breadcrumb -->
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index" class="text-secondary text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-controller="Phim" asp-action="DanhSach" class="text-secondary text-decoration-none">Phim</a></li>
-            <li class="breadcrumb-item active text-white" aria-current="page">@Model.TenPhim</li>
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Phim" asp-action="DanhSach">Danh mục phim</a></li>
+            <li class="breadcrumb-item active text-muted" aria-current="page">@Model.TenPhim</li>
         </ol>
     </nav>
 
-    <!-- Movie Overview Card -->
-    <div class="card bg-card border-secondary rounded-4 overflow-hidden mb-4 p-4">
-        <div class="row g-4">
+    <!-- Movie Overview Card (Beta Cinemas Style) -->
+    <div class="p-4 bg-white rounded-3 border shadow-sm mb-4">
+        <div class="row g-4 align-items-center">
             <div class="col-lg-4 col-md-5 text-center">
-                <div class="rounded-3 overflow-hidden shadow-lg border border-secondary mb-3 position-relative" style="max-width: 320px; margin: 0 auto;">
+                <div class="beta-poster-box shadow-sm mb-3 position-relative" style="max-width: 300px; margin: 0 auto; padding-top: 140%;">
                     @if (!string.IsNullOrEmpty(Model.Poster))
                     {
-                        <img src="@Model.Poster" alt="@Model.TenPhim" class="w-100 d-block" />
+                        <img src="@Model.Poster" alt="@Model.TenPhim" />
                     }
                     else
                     {
-                        <div class="py-5 bg-dark text-muted"><i class="bi bi-image fs-1"></i></div>
+                        <div class="py-5 text-muted"><i class="bi bi-image fs-1"></i></div>
                     }
                 </div>
 
                 @if (!string.IsNullOrEmpty(Model.Trailer))
                 {
-                    <a href="@Model.Trailer" target="_blank" class="btn btn-outline-warning w-100" style="max-width: 320px;">
-                        <i class="bi bi-play-circle-fill me-2 fs-5"></i>Xem Trailer
+                    <a href="@Model.Trailer" target="_blank" class="btn-beta-outline w-100 justify-content-center" style="max-width: 300px; margin: 0 auto;">
+                        <i class="bi bi-play-circle-fill me-2 fs-5 text-pink-bold"></i>Xem Trailer Chính Thức
                     </a>
                 }
             </div>
 
             <div class="col-lg-8 col-md-7">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     @if (!string.IsNullOrEmpty(Model.DoTuoi))
                     {
-                        <span class="badge @(Model.DoTuoi.Contains("18") ? "bg-danger" : Model.DoTuoi.Contains("16") ? "bg-warning text-dark" : "bg-success") px-2 py-1 fs-6">
+                        <span class="badge @(Model.DoTuoi.Contains("18") ? "bg-danger" : Model.DoTuoi.Contains("16") ? "bg-warning text-dark" : "bg-success") px-2 py-1">
                             @Model.DoTuoi
                         </span>
                     }
-                    <span class="badge @(Model.TrangThai == "DangChieu" ? "bg-success" : "bg-info text-dark") px-2 py-1 fs-6">
+                    <span class="badge bg-pink-bold px-2 py-1">
                         @(Model.TrangThai == "DangChieu" ? "ĐANG CHIẾU" : "SẮP CHIẾU")
                     </span>
-                    <span class="badge bg-secondary px-2 py-1 fs-6">
+                    <span class="badge bg-light text-dark border px-2 py-1">
                         <i class="bi bi-star-fill text-warning me-1"></i>@(diemTb > 0 ? $"{diemTb:0.0} / 5.0 ({tongSo} đánh giá)" : "Chưa có đánh giá")
                     </span>
                 </div>
 
-                <h2 class="display-6 fw-bold text-white mb-3">@Model.TenPhim</h2>
+                <h1 class="display-6 fw-bold text-dark mb-3 text-uppercase">@Model.TenPhim</h1>
 
-                <div class="row g-3 mb-4 small text-light">
+                <div class="row g-3 mb-4 small text-secondary">
                     <div class="col-sm-6">
                         <div class="text-muted">Thể loại:</div>
-                        <div class="fw-semibold">
+                        <div class="fw-semibold text-dark">
                             @if (Model.PhimTheLoais.Any())
                             {
                                 @string.Join(", ", Model.PhimTheLoais.Select(t => t.TheLoai?.TenTheLoai).Where(t => t != null))
@@ -75,35 +75,35 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted">Thời lượng:</div>
-                        <div class="fw-semibold"><i class="bi bi-clock me-1 text-danger"></i>@Model.ThoiLuong phút</div>
+                        <div class="fw-semibold text-dark"><i class="bi bi-clock me-1 text-pink-bold"></i>@Model.ThoiLuong phút</div>
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted">Đạo diễn:</div>
-                        <div class="fw-semibold">@(Model.DaoDien ?? "Đang cập nhật")</div>
+                        <div class="fw-semibold text-dark">@(Model.DaoDien ?? "Đang cập nhật")</div>
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted">Quốc gia:</div>
-                        <div class="fw-semibold">@(Model.QuocGia ?? "Đang cập nhật")</div>
+                        <div class="fw-semibold text-dark">@(Model.QuocGia ?? "Đang cập nhật")</div>
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted">Khởi chiếu:</div>
-                        <div class="fw-semibold">@(Model.NgayKhoiChieu?.ToString("dd/MM/yyyy") ?? "Chưa rõ")</div>
+                        <div class="fw-semibold text-dark">@(Model.NgayKhoiChieu?.ToString("dd/MM/yyyy") ?? "Chưa rõ")</div>
                     </div>
                     <div class="col-sm-6">
                         <div class="text-muted">Diễn viên:</div>
-                        <div class="fw-semibold">@(Model.DienVien ?? "Đang cập nhật")</div>
+                        <div class="fw-semibold text-dark">@(Model.DienVien ?? "Đang cập nhật")</div>
                     </div>
                 </div>
 
-                <h5 class="text-white fw-bold mb-2">Nội dung phim</h5>
-                <p class="text-light lead fs-6 lh-base mb-4" style="text-align: justify;">
+                <h6 class="fw-bold text-dark mb-2 text-uppercase small" style="letter-spacing: 0.5px;">Tóm tắt nội dung</h6>
+                <p class="text-secondary lh-base mb-4" style="text-align: justify; font-size: 14.5px;">
                     @(string.IsNullOrWhiteSpace(Model.MoTa) ? "Đang cập nhật nội dung cho bộ phim này..." : Model.MoTa)
                 </p>
 
                 @if (Model.TrangThai == "DangChieu")
                 {
-                    <a href="#lichChieuSection" class="btn btn-cinema btn-lg px-4">
-                        <i class="bi bi-ticket-perforated-fill me-2"></i>Xem Lịch Chiếu & Đặt Vé
+                    <a href="#lichChieuSection" class="btn-beta-pink">
+                        <i class="bi bi-ticket-perforated-fill me-2"></i>Xem Lịch Chiếu &amp; Đặt Vé
                     </a>
                 }
             </div>
@@ -111,15 +111,15 @@
     </div>
 
     <!-- Showtimes Section -->
-    <div id="lichChieuSection" class="card bg-card border-secondary rounded-4 p-4">
-        <h4 class="text-white fw-bold mb-4 d-flex align-items-center gap-2">
-            <i class="bi bi-calendar3 text-danger"></i> LỊCH CHIẾU PHIM
+    <div id="lichChieuSection" class="p-4 bg-white rounded-3 border shadow-sm mb-4">
+        <h4 class="fw-bold text-dark mb-4 d-flex align-items-center gap-2 border-bottom pb-3 text-uppercase">
+            <i class="bi bi-calendar3 text-pink-bold"></i> LỊCH CHIẾU &amp; SUẤT CHIẾU PHIM
         </h4>
 
         @if (!suatChieus.Any())
         {
-            <div class="text-center py-4 text-muted">
-                <i class="bi bi-clock-history fs-2 d-block mb-2"></i>
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-clock-history fs-2 d-block mb-2 text-pink-bold"></i>
                 Hiện tại chưa có suất chiếu đang mở bán cho bộ phim này. Vui lòng quay lại sau!
             </div>
         }
@@ -128,9 +128,9 @@
             @foreach (var groupDate in groupedByDate)
             {
                 <div class="mb-4">
-                    <h6 class="text-warning fw-bold border-bottom border-secondary pb-2 mb-3 d-flex align-items-center gap-2">
-                        <i class="bi bi-calendar-check"></i>
-                        Ngày: @groupDate.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                    <h6 class="fw-bold text-dark pb-2 mb-3 d-flex align-items-center gap-2 border-bottom">
+                        <span class="badge bg-pink-bold px-2 py-1"><i class="bi bi-calendar-check me-1"></i>Ngày chiếu</span>
+                        <span>@groupDate.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))</span>
                     </h6>
 
                     @{
@@ -140,11 +140,11 @@
                     @foreach (var rapGroup in rapsInDate)
                     {
                         var rap = rapGroup.Key!;
-                        <div class="bg-dark p-3 rounded-3 mb-3 border border-secondary">
+                        <div class="bg-light p-3 rounded-3 mb-3 border">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <h6 class="text-white fw-bold mb-1">
-                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>@rap.TenRap
+                                    <h6 class="fw-bold text-dark mb-1">
+                                        <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@rap.TenRap
                                     </h6>
                                     <small class="text-muted">@rap.DiaChi</small>
                                 </div>
@@ -153,8 +153,8 @@
                                 @foreach (var sc in rapGroup.OrderBy(s => s.GioBatDau))
                                 {
                                     <a asp-controller="DatVe" asp-action="ChonGhe" asp-route-id="@sc.MaSuatChieu"
-                                       class="btn btn-outline-danger btn-sm px-3 py-2 text-start text-decoration-none">
-                                        <div class="fw-bold fs-6 text-white">@sc.GioBatDau.ToString(@"hh\:mm")</div>
+                                       class="btn btn-outline-danger btn-sm px-3 py-2 text-start text-decoration-none bg-white rounded-3 shadow-sm border">
+                                        <div class="fw-bold fs-6 text-pink-bold">@sc.GioBatDau.ToString(@"hh\:mm")</div>
                                         <div class="small text-muted" style="font-size:0.75rem;">
                                             @sc.PhongChieu?.TenPhong - @sc.GiaVe.ToString("N0") đ
                                         </div>
@@ -167,13 +167,14 @@
             }
         }
     </div>
-    <!-- Phần Đánh Giá & Bình Luận Phim (Dịch vụ Đánh giá phim) -->
-    <div class="card bg-card border-secondary rounded-4 p-4 mt-4 shadow-lg" id="danh-gia-phim">
-        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
-            <h4 class="text-white fw-bold mb-0 d-flex align-items-center gap-2">
-                <i class="bi bi-star-fill text-warning"></i> KHÁN GIẢ ĐÁNH GIÁ & BÌNH LUẬN
+
+    <!-- Reviews Section (Dịch vụ Đánh giá phim) -->
+    <div class="p-4 bg-white rounded-3 border shadow-sm" id="danh-gia-phim">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2 text-uppercase">
+                <i class="bi bi-star-fill text-warning"></i> KHÁN GIẢ ĐÁNH GIÁ &amp; BÌNH LUẬN
             </h4>
-            <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">
+            <span class="badge bg-warning-subtle text-dark fs-6 px-3 py-2 rounded-pill border border-warning-subtle">
                 @(diemTb > 0 ? $"{diemTb:0.0} / 5.0 ⭐" : "Chưa có sao")
             </span>
         </div>
@@ -194,9 +195,9 @@
         }
 
         <div class="row g-4 mb-4">
-            <!-- Tổng quan điểm số -->
-            <div class="col-md-4 text-center border-end border-secondary border-opacity-50">
-                <div class="display-3 fw-bold text-warning mb-0">@(diemTb > 0 ? $"{diemTb:0.0}" : "0")</div>
+            <!-- Score Overview -->
+            <div class="col-md-4 text-center border-end">
+                <div class="display-3 fw-bold text-dark mb-0">@(diemTb > 0 ? $"{diemTb:0.0}" : "0")</div>
                 <div class="text-warning fs-5 mb-2">
                     @for (int i = 1; i <= 5; i++)
                     {
@@ -206,17 +207,17 @@
                         }
                         else
                         {
-                            <i class="bi bi-star"></i>
+                            <i class="bi bi-star text-muted"></i>
                         }
                     }
                 </div>
-                <div class="text-muted small">Dựa trên @tongSo lượt đánh giá từ người xem</div>
+                <div class="text-muted small">Dựa trên @tongSo lượt đánh giá từ khán giả</div>
             </div>
 
-            <!-- Form gửi đánh giá -->
+            <!-- Review Form -->
             <div class="col-md-8">
-                <div class="bg-dark p-3 rounded-3 border border-secondary">
-                    <h6 class="text-white fw-bold mb-3"><i class="bi bi-pencil-square text-danger me-2"></i>Viết đánh giá của bạn</h6>
+                <div class="p-3 bg-light rounded-3 border">
+                    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pencil-square text-pink-bold me-2"></i>Viết đánh giá của bạn</h6>
                     <form asp-action="GuiDanhGia" asp-controller="Phim" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="maPhim" value="@Model.MaPhim" />
@@ -224,7 +225,7 @@
                         <div class="row g-2 mb-3">
                             <div class="col-sm-6">
                                 <label class="form-label text-muted small fw-bold">Chọn số sao trải nghiệm:</label>
-                                <select name="soSao" class="form-select bg-black text-warning border-secondary fw-bold" required>
+                                <select name="soSao" class="form-select bg-white text-dark border fw-bold" required>
                                     <option value="5" selected>⭐⭐⭐⭐⭐ - 5 Sao (Tuyệt phẩm)</option>
                                     <option value="4">⭐⭐⭐⭐ - 4 Sao (Rất hay)</option>
                                     <option value="3">⭐⭐⭐ - 3 Sao (Xem được)</option>
@@ -234,15 +235,15 @@
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label text-muted small fw-bold">Email tài khoản (nếu chưa đăng nhập):</label>
-                                <input type="email" name="email" class="form-control bg-black text-light border-secondary" placeholder="Email của bạn..." />
+                                <input type="email" name="email" class="form-control bg-white text-dark border" placeholder="Email của bạn..." />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <textarea name="binhLuan" class="form-control bg-black text-light border-secondary" rows="3" placeholder="Chia sẻ cảm nhận về diễn xuất, âm thanh, kỹ xảo của bộ phim..." maxlength="1000"></textarea>
+                            <textarea name="binhLuan" class="form-control bg-white text-dark border" rows="3" placeholder="Chia sẻ cảm nhận về diễn xuất, âm thanh, kỹ xảo của bộ phim..." maxlength="1000"></textarea>
                         </div>
 
-                        <button type="submit" class="btn btn-cinema btn-sm rounded-pill px-4 fw-bold">
+                        <button type="submit" class="btn-beta-pink btn-beta-sm">
                             <i class="bi bi-send-fill me-1"></i> Gửi đánh giá ngay
                         </button>
                     </form>
@@ -250,16 +251,16 @@
             </div>
         </div>
 
-        <!-- Danh sách các bình luận cộng đồng -->
-        <h6 class="text-white fw-bold mb-3 d-flex align-items-center gap-2">
-            <i class="bi bi-chat-left-text-fill text-danger"></i> Bình luận từ cộng đồng (@danhGias.Count)
+        <!-- Community reviews list -->
+        <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-chat-left-text-fill text-pink-bold"></i> Bình luận từ cộng đồng (@danhGias.Count)
         </h6>
 
         @if (!danhGias.Any())
         {
-            <div class="text-center py-4 text-muted bg-dark rounded-3 border border-secondary border-opacity-50">
-                <i class="bi bi-chat-square-dots display-6 d-block mb-2 text-secondary"></i>
-                Chưa có bình luận nào cho phim này. Hãy là người đầu tiên để lại cảm nhận!
+            <div class="text-center py-4 text-muted bg-light rounded-3 border">
+                <i class="bi bi-chat-dots fs-3 d-block mb-1 text-pink-bold"></i>
+                Chưa có bình luận nào cho bộ phim này. Hãy là người đầu tiên chia sẻ cảm nhận!
             </div>
         }
         else
@@ -267,39 +268,30 @@
             <div class="d-flex flex-column gap-3">
                 @foreach (var dg in danhGias)
                 {
-                    <div class="p-3 bg-dark rounded-3 border border-secondary border-opacity-50">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="p-3 bg-light rounded-3 border">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
                             <div class="d-flex align-items-center gap-2">
-                                <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center fw-bold" style="width: 36px; height: 36px; font-size: 0.85rem;">
-                                    @(dg.NguoiDung?.HoTen?.Substring(0, 1).ToUpper() ?? "K")
-                                </div>
+                                <i class="bi bi-person-circle fs-4 text-pink-bold"></i>
                                 <div>
-                                    <div class="text-white fw-bold small">@(dg.NguoiDung?.HoTen ?? "Khán giả ẩn danh")</div>
-                                    <div class="text-warning small">
-                                        @for (int s = 1; s <= 5; s++)
-                                        {
-                                            if (s <= dg.SoSao)
-                                            {
-                                                <i class="bi bi-star-fill"></i>
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-star"></i>
-                                            }
-                                        }
-                                    </div>
+                                    <strong class="text-dark">@(dg.NguoiDung?.HoTen ?? "Khán giả ẩn danh")</strong>
+                                    <div class="small text-muted">@dg.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")</div>
                                 </div>
                             </div>
-                            <span class="text-muted small" style="font-size: 0.75rem;">
-                                <i class="bi bi-clock me-1"></i>@dg.NgayDanhGia.ToString("dd/MM/yyyy HH:mm")
-                            </span>
+                            <div class="text-warning">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= dg.SoSao)
+                                    {
+                                        <i class="bi bi-star-fill"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-star text-muted"></i>
+                                    }
+                                }
+                            </div>
                         </div>
-                        @if (!string.IsNullOrWhiteSpace(dg.BinhLuan))
-                        {
-                            <p class="text-light small mb-0 ps-5" style="white-space: pre-line;">
-                                @dg.BinhLuan
-                            </p>
-                        }
+                        <p class="mb-0 text-dark small">@dg.BinhLuan</p>
                     </div>
                 }
             </div>

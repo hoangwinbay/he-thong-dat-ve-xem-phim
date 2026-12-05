@@ -229,77 +229,51 @@ INSERT INTO Phim_TheLoai (MaPhim, MaTheLoai) VALUES
 GO
 
 -- =========================================================================
--- 5. BẢNG RapChieu (26 bản ghi >= 25)
--- Cụm rạp CGV, Lotte, BHD, Galaxy, Beta, Cinestar,...
+-- 5. BẢNG RapChieu (Rạp chiếu phim duy nhất: CineGo)
 -- =========================================================================
 PRINT N'Đang chèn dữ liệu bảng RapChieu...';
 SET IDENTITY_INSERT RapChieu ON;
 
 INSERT INTO RapChieu (MaRap, TenRap, DiaChi, SoDienThoai, TrangThai) VALUES
-(1, N'CGV Vincom Center Bà Triệu', N'Tầng 6, Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, Hà Nội', '02439743333', 1),
-(2, N'CGV Vincom Center Đồng Khởi', N'Tầng 3, 72 Lê Thánh Tôn, Bến Nghé, Quận 1, TP. Hồ Chí Minh', '02838275555', 1),
-(3, N'CGV Landmark 81', N'Tầng B1, Vincom Center Landmark 81, 720A Điện Biên Phủ, Bình Thạnh, TP. Hồ Chí Minh', '02836209999', 1),
-(4, N'CGV Aeon Mall Long Biên', N'Tầng 4, TTTM Aeon Mall Long Biên, 27 Cổ Linh, Long Biên, Hà Nội', '02437576999', 1),
-(5, N'CGV Vincom Plaza Đà Nẵng', N'Tầng 4, Vincom Plaza, 910A Ngô Quyền, Sơn Trà, TP. Đà Nẵng', '02363996888', 1),
-(6, N'Lotte Cinema Keangnam', N'Tầng 5, Keangnam Landmark Tower, Phạm Hùng, Nam Từ Liêm, Hà Nội', '02438378035', 1),
-(7, N'Lotte Cinema Nam Sài Gòn', N'Tầng 3, Lotte Mart, 469 Nguyễn Hữu Thọ, Tân Hưng, Quận 7, TP. Hồ Chí Minh', '02837752524', 1),
-(8, N'Lotte Cinema Gò Vấp', N'Tầng 3, Lotte Mart, 242 Nguyễn Văn Lượng, Phường 10, Gò Vấp, TP. Hồ Chí Minh', '02836202151', 1),
-(9, N'Lotte Cinema Cần Thơ', N'Tầng 1, Big C Cần Thơ, Lô số 1, KDC Hưng Phú 1, Cái Răng, TP. Cần Thơ', '02923917172', 1),
-(10, N'Lotte Cinema Nha Trang Thái Nguyên', N'Tầng 5, Maximark cũ, 60 Thái Nguyên, Phương Sài, TP. Nha Trang', '02583824881', 1),
-(11, N'BHD Star Bitexco', N'Tầng 3 & 4, Bitexco Icon 68, 2 Hải Triều, Bến Nghé, Quận 1, TP. Hồ Chí Minh', '02862670670', 1),
-(12, N'BHD Star Vincom Phạm Ngọc Thạch', N'Tầng 8, Vincom Center, 2 Phạm Ngọc Thạch, Đống Đa, Hà Nội', '02436373355', 1),
-(13, N'BHD Star The Garden', N'Tầng 4, TTTM The Garden, Mễ Trì, Nam Từ Liêm, Hà Nội', '02432068678', 1),
-(14, N'BHD Star Discovery Cầu Giấy', N'Tầng 8, Discovery Complex, 302 Cầu Giấy, Dịch Vọng, Hà Nội', '02432069678', 1),
-(15, N'Galaxy Nguyễn Du', N'116 Nguyễn Du, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh', '02838234955', 1),
-(16, N'Galaxy Tràng Thi', N'10 Hai Bà Trưng, Phường Tràng Tiền, Hoàn Kiếm, Hà Nội', '02439387666', 1),
-(17, N'Galaxy Tân Bình', N'246 Nguyễn Hồng Đào, Phường 14, Tân Bình, TP. Hồ Chí Minh', '02838494567', 1),
-(18, N'Galaxy Sala Thủ Thiêm', N'Tầng 3, Thiso Mall, 10 Mai Chí Thọ, TP. Thủ Đức, TP. Hồ Chí Minh', '02836367890', 1),
-(19, N'Trung Tâm Chiếu Phim Quốc Gia', N'87 Láng Hạ, Chợ Dừa, Ba Đình, Hà Nội', '02435141791', 1),
-(20, N'Cinestar Quốc Thanh', N'271 Nguyễn Trãi, Phường Nguyễn Cư Trinh, Quận 1, TP. Hồ Chí Minh', '02873008881', 1),
-(21, N'Cinestar Hai Bà Trưng', N'135 Hai Bà Trưng, Bến Nghé, Quận 1, TP. Hồ Chí Minh', '02873008882', 1),
-(22, N'Cinestar Sinh Viên Bình Dương', N'Khuôn viên Nhà Văn Hóa Sinh Viên ĐHQG TP.HCM, Dĩ An, Bình Dương', '02747308883', 1),
-(23, N'Beta Cinemas Đan Phượng', N'Tầng 2, Tòa nhà HHA, KĐT Tân Tây Đô, Tân Lập, Đan Phượng, Hà Nội', '0934632682', 1),
-(24, N'Beta Cinemas Thanh Xuân', N'Tầng hầm B1, Tòa Golden West, 2 Lê Văn Thiêm, Thanh Xuân, Hà Nội', '0936081232', 1),
-(25, N'Beta Cinemas Quang Trung', N'645 Quang Trung, Phường 11, Gò Vấp, TP. Hồ Chí Minh', '0938472912', 1),
-(26, N'Mega GS Cao Thắng', N'Tầng 6-7, 19 Cao Thắng, Phường 2, Quận 3, TP. Hồ Chí Minh', '02862649911', 1);
+(1, N'Rạp Chiếu Phim CineGo', N'Tầng 3, TTTM Golden West, Số 2 Lê Văn Thiêm, Thanh Xuân, Hà Nội', '1900 6868', 1);
 SET IDENTITY_INSERT RapChieu OFF;
 GO
 
 -- =========================================================================
--- 6. BẢNG PhongChieu (28 bản ghi >= 25)
+-- 6. BẢNG PhongChieu (28 phòng chiếu thuộc Rạp CineGo)
 -- =========================================================================
 PRINT N'Đang chèn dữ liệu bảng PhongChieu...';
 SET IDENTITY_INSERT PhongChieu ON;
 
 INSERT INTO PhongChieu (MaPhong, MaRap, TenPhong, LoaiPhong, SoLuongGhe) VALUES
-(1, 1, N'Phòng 01 (IMAX)', N'IMAX', 150),
-(2, 1, N'Phòng 02 (2D Standard)', N'2D', 120),
-(3, 2, N'Phòng 01 (ScreenX)', N'ScreenX', 130),
-(4, 2, N'Phòng 02 (Gold Class)', N'VIP', 60),
-(5, 3, N'Phòng IMAX Laser', N'IMAX', 200),
-(6, 3, N'Phòng 02 (3D Atmos)', N'3D', 140),
-(7, 4, N'Phòng Chiếu 1', N'2D', 100),
-(8, 4, N'Phòng Chiếu 2', N'3D', 100),
-(9, 5, N'Phòng 01 Đà Nẵng', N'2D', 120),
-(10, 6, N'Phòng Superplex', N'Superplex', 180),
-(11, 7, N'Phòng 01 Nam Sài Gòn', N'2D', 110),
-(12, 8, N'Phòng 01 Gò Vấp', N'3D', 110),
-(13, 9, N'Phòng 01 Cần Thơ', N'2D', 90),
-(14, 10, N'Phòng 01 Nha Trang', N'2D', 90),
-(15, 11, N'Phòng First Class', N'VIP', 50),
-(16, 12, N'Phòng 01 BHD Phạm Ngọc Thạch', N'2D', 120),
-(17, 13, N'Phòng 01 BHD The Garden', N'2D', 100),
-(18, 14, N'Phòng 01 BHD Cầu Giấy', N'2D', 100),
-(19, 15, N'Phòng 01 Galaxy Nguyễn Du', N'2D', 140),
-(20, 16, N'Phòng 01 Galaxy Tràng Thi', N'2D', 110),
-(21, 17, N'Phòng 01 Galaxy Tân Bình', N'2D', 120),
-(22, 18, N'Phòng IMAX Laser Sala', N'IMAX', 180),
-(23, 19, N'Phòng Chiếu Số 1 Quốc Gia', N'2D', 250),
-(24, 20, N'Phòng 01 Cinestar Quốc Thanh', N'2D', 120),
-(25, 21, N'Phòng 01 Cinestar Hai Bà Trưng', N'2D', 100),
-(26, 22, N'Phòng 01 Sinh Viên', N'2D', 150),
-(27, 23, N'Phòng 01 Beta Đan Phượng', N'2D', 100),
-(28, 24, N'Phòng 01 Beta Thanh Xuân', N'2D', 120);
+(1, 1, N'Phòng Chiếu 01 (IMAX Laser)', N'IMAX', 150),
+(2, 1, N'Phòng Chiếu 02 (2D Standard)', N'2D', 120),
+(3, 1, N'Phòng Chiếu 03 (ScreenX)', N'ScreenX', 130),
+(4, 1, N'Phòng Chiếu 04 (Gold Class VIP)', N'VIP', 60),
+(5, 1, N'Phòng Chiếu 05 (IMAX Laser)', N'IMAX', 200),
+(6, 1, N'Phòng Chiếu 06 (3D Atmos)', N'3D', 140),
+(7, 1, N'Phòng Chiếu 07 (2D Digital)', N'2D', 100),
+(8, 1, N'Phòng Chiếu 08 (3D Laser)', N'3D', 100),
+(9, 1, N'Phòng Chiếu 09 (Dolby Surround)', N'2D', 120),
+(10, 1, N'Phòng Chiếu 10 (Superplex)', N'Superplex', 180),
+(11, 1, N'Phòng Chiếu 11 (2D Standard)', N'2D', 110),
+(12, 1, N'Phòng Chiếu 12 (3D Atmos)', N'3D', 110),
+(13, 1, N'Phòng Chiếu 13 (2D Standard)', N'2D', 90),
+(14, 1, N'Phòng Chiếu 14 (2D Standard)', N'2D', 90),
+(15, 1, N'Phòng Chiếu 15 (First Class VIP)', N'VIP', 50),
+(16, 1, N'Phòng Chiếu 16 (2D Standard)', N'2D', 120),
+(17, 1, N'Phòng Chiếu 17 (2D Standard)', N'2D', 100),
+(18, 1, N'Phòng Chiếu 18 (2D Standard)', N'2D', 100),
+(19, 1, N'Phòng Chiếu 19 (2D Standard)', N'2D', 140),
+(20, 1, N'Phòng Chiếu 20 (2D Standard)', N'2D', 110),
+(21, 1, N'Phòng Chiếu 21 (2D Standard)', N'2D', 120),
+(22, 1, N'Phòng Chiếu 22 (IMAX Laser)', N'IMAX', 180),
+(23, 1, N'Phòng Chiếu 23 (2D Khán Phòng Lớn)', N'2D', 250),
+(24, 1, N'Phòng Chiếu 24 (2D Standard)', N'2D', 120),
+(25, 1, N'Phòng Chiếu 25 (2D Standard)', N'2D', 100),
+(26, 1, N'Phòng Chiếu 26 (2D Sinh Viên)', N'2D', 150),
+(27, 1, N'Phòng Chiếu 27 (2D Laser)', N'2D', 100),
+(28, 1, N'Phòng Chiếu 28 (2D Dolby)', N'2D', 120);
 SET IDENTITY_INSERT PhongChieu OFF;
 GO
 

@@ -1,30 +1,22 @@
 ﻿using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GiaoDienKhachHang.Data;
 
 namespace GiaoDienKhachHang.Controllers
 {
     public class PhimController : Controller
     {
-        private readonly CustomerDbContext _context;
+        private readonly SoaGatewayClient _gateway;
 
-        public PhimController(CustomerDbContext context)
+        public PhimController(SoaGatewayClient gateway)
         {
-            _context = context;
+            _gateway = gateway;
         }
 
         public async Task<IActionResult> DanhSach(string? trangThai, int? theLoaiId, string? search)
         {
-            var query = _context.Phims
-                .Include(p => p.PhimTheLoais)
-                .ThenInclude(pt => pt.TheLoai)
-                .AsNoTracking();
-
-            if (!string.IsNullOrWhiteSpace(trangThai))
-            {
-                query = query.Where(p => p.TrangThai == trangThai);
-            }
+            var allPhims = await _gateway.GetPhimsAsync(trangThai);
+            IEnumerable<Phim> query = allPhims;
 
             if (theLoaiId.HasValue)
             {
@@ -33,44 +25,35 @@ namespace GiaoDienKhachHang.Controllers
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(p => p.TenPhim.Contains(search) || (p.DienVien != null && p.DienVien.Contains(search)));
+                query = query.Where(p =>
+                    p.TenPhim.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (p.DienVien != null && p.DienVien.Contains(search, StringComparison.OrdinalIgnoreCase)));
             }
 
-            ViewBag.TheLoais = await _context.TheLoais.OrderBy(t => t.TenTheLoai).ToListAsync();
+            ViewBag.TheLoais = await _gateway.GetTheLoaisAsync();
             ViewBag.SelectedTrangThai = trangThai;
             ViewBag.SelectedTheLoai = theLoaiId;
             ViewBag.Search = search;
 
-            var list = await query.OrderByDescending(p => p.MaPhim).ToListAsync();
+            var list = query.OrderByDescending(p => p.MaPhim).ToList();
             return View(list);
         }
 
         public async Task<IActionResult> ChiTiet(int id)
         {
-            var phim = await _context.Phims
-                .Include(p => p.PhimTheLoais)
-                .ThenInclude(pt => pt.TheLoai)
-                .Include(p => p.SuatChieus)
-                .ThenInclude(s => s.PhongChieu)
-                .ThenInclude(pc => pc!.RapChieu)
-                .FirstOrDefaultAsync(p => p.MaPhim == id);
-
+            var phim = await _gateway.GetPhimByIdAsync(id);
             if (phim == null) return NotFound();
 
-            var suatChieus = phim.SuatChieus
-                .Where(s => s.TrangThai == "DangMoBan")
+            var suatChieus = (await _gateway.GetSuatChieusAsync(maPhim: id, trangThai: "DangMoBan"))
                 .OrderBy(s => s.NgayChieu)
                 .ThenBy(s => s.GioBatDau)
                 .ToList();
 
             ViewBag.SuatChieus = suatChieus;
 
-            // Tải danh sách đánh giá phim (Dịch vụ Đánh giá phim)
-            var danhGias = await _context.DanhGiaPhims
-                .Include(d => d.NguoiDung)
-                .Where(d => d.MaPhim == id)
+            var danhGias = (await _gateway.GetDanhGiaByPhimAsync(id))
                 .OrderByDescending(d => d.NgayDanhGia)
-                .ToListAsync();
+                .ToList();
 
             ViewBag.DanhGias = danhGias;
             ViewBag.TongSoDanhGia = danhGias.Count;
@@ -84,15 +67,13 @@ namespace GiaoDienKhachHang.Controllers
         public async Task<IActionResult> GuiDanhGia(int maPhim, int soSao, string? binhLuan, string? email)
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            if (!maNguoiDung.HasValue)
+            if (!maNguoiDung.HasValue && !string.IsNullOrWhiteSpace(email))
             {
-                if (!string.IsNullOrWhiteSpace(email))
+                var users = await _gateway.GetNguoiDungsAsync();
+                var user = users.FirstOrDefault(u => u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (user != null)
                 {
-                    var user = await _context.NguoiDungs.FirstOrDefaultAsync(u => u.Email == email.Trim());
-                    if (user != null)
-                    {
-                        maNguoiDung = user.MaNguoiDung;
-                    }
+                    maNguoiDung = user.MaNguoiDung;
                 }
             }
 
@@ -108,30 +89,17 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction(nameof(ChiTiet), new { id = maPhim });
             }
 
-            var existing = await _context.DanhGiaPhims.FirstOrDefaultAsync(d => d.MaNguoiDung == maNguoiDung.Value && d.MaPhim == maPhim);
-            if (existing != null)
+            var result = await _gateway.GuiDanhGiaAsync(maNguoiDung.Value, maPhim, soSao, binhLuan);
+            if (!result.Success)
             {
-                existing.SoSao = soSao;
-                existing.BinhLuan = binhLuan;
-                existing.NgayDanhGia = DateTime.Now;
-                TempData["Success"] = "Đã cập nhật đánh giá của bạn cho phim này!";
+                TempData["Error"] = result.ErrorMessage ?? "Không thể gửi đánh giá.";
             }
             else
             {
-                _context.DanhGiaPhims.Add(new DanhGiaPhim
-                {
-                    MaNguoiDung = maNguoiDung.Value,
-                    MaPhim = maPhim,
-                    SoSao = soSao,
-                    BinhLuan = binhLuan,
-                    NgayDanhGia = DateTime.Now
-                });
                 TempData["Success"] = "Cảm ơn bạn đã gửi đánh giá cho phim!";
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(ChiTiet), new { id = maPhim });
         }
     }
 }
-

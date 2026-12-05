@@ -10,6 +10,12 @@ namespace DichVuQuanLyPhim.Services
         Task<bool> CapNhatPhimAsync(int id, CapNhatPhimDTO dto);
         Task<bool> CapNhatTrangThaiAsync(int id, string trangThai);
         Task<bool> XoaPhimAsync(int id);
+
+        Task<IEnumerable<TheLoaiDTO>> GetAllTheLoaiAsync();
+        Task<TheLoaiDTO?> GetTheLoaiByIdAsync(int id);
+        Task<TheLoaiDTO> ThemTheLoaiAsync(ThemCapNhatTheLoaiDTO dto);
+        Task<bool> CapNhatTheLoaiAsync(int id, ThemCapNhatTheLoaiDTO dto);
+        Task<bool> XoaTheLoaiAsync(int id);
     }
 }
 
