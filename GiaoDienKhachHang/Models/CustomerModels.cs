@@ -3,10 +3,18 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace GiaoDienKhachHang.Models
 {
-    [Table("NguoiDung")]
+    /// <summary>
+    /// Hằng số cấu hình cho Rạp Chiếu Phim duy nhất của hệ thống (đã loại bỏ bảng RapChieu dư thừa)
+    /// </summary>
+    public static class ThongTinRapCineGo
+    {
+        public const string TenRap = "Rạp Chiếu Phim CineGo";
+        public const string DiaChi = "Tầng 3, TTTM Golden West, Số 2 Lê Văn Thiêm, Thanh Xuân, Hà Nội";
+        public const string Hotline = "1900 6868";
+    }
+
     public class NguoiDung
     {
-        [Key]
         public int MaNguoiDung { get; set; }
         [Required, MaxLength(100)]
         public string HoTen { get; set; } = string.Empty;
@@ -20,12 +28,12 @@ namespace GiaoDienKhachHang.Models
         public string VaiTro { get; set; } = "KhachHang";
         public DateTime NgayTao { get; set; } = DateTime.Now;
         public bool TrangThai { get; set; } = true;
+        [NotMapped]
+        public string? AccessToken { get; set; }
     }
 
-    [Table("Phim")]
     public class Phim
     {
-        [Key]
         public int MaPhim { get; set; }
         [Required, MaxLength(200)]
         public string TenPhim { get; set; } = string.Empty;
@@ -34,9 +42,7 @@ namespace GiaoDienKhachHang.Models
         public string? DaoDien { get; set; }
         public string? DienVien { get; set; }
         public int ThoiLuong { get; set; }
-        [Column(TypeName = "date")]
         public DateTime? NgayKhoiChieu { get; set; }
-        [Column(TypeName = "date")]
         public DateTime? NgayKetThuc { get; set; }
         [MaxLength(100)]
         public string? QuocGia { get; set; }
@@ -53,17 +59,14 @@ namespace GiaoDienKhachHang.Models
         public virtual ICollection<SuatChieu> SuatChieus { get; set; } = new List<SuatChieu>();
     }
 
-    [Table("TheLoai")]
     public class TheLoai
     {
-        [Key]
         public int MaTheLoai { get; set; }
         [Required, MaxLength(100)]
         public string TenTheLoai { get; set; } = string.Empty;
         public virtual ICollection<PhimTheLoai> PhimTheLoais { get; set; } = new List<PhimTheLoai>();
     }
 
-    [Table("Phim_TheLoai")]
     public class PhimTheLoai
     {
         public int MaPhim { get; set; }
@@ -72,39 +75,19 @@ namespace GiaoDienKhachHang.Models
         public virtual TheLoai? TheLoai { get; set; }
     }
 
-    [Table("RapChieu")]
-    public class RapChieu
-    {
-        [Key]
-        public int MaRap { get; set; }
-        [Required, MaxLength(150)]
-        public string TenRap { get; set; } = string.Empty;
-        [MaxLength(300)]
-        public string? DiaChi { get; set; }
-        [MaxLength(15)]
-        public string? SoDienThoai { get; set; }
-        public bool TrangThai { get; set; } = true;
-        public virtual ICollection<PhongChieu> PhongChieus { get; set; } = new List<PhongChieu>();
-    }
-
-    [Table("PhongChieu")]
     public class PhongChieu
     {
-        [Key]
         public int MaPhong { get; set; }
-        public int MaRap { get; set; }
-        public virtual RapChieu? RapChieu { get; set; }
         [Required, MaxLength(100)]
         public string TenPhong { get; set; } = string.Empty;
         public string? LoaiPhong { get; set; }
         public int? SoLuongGhe { get; set; }
+        public bool TrangThai { get; set; } = true;
         public virtual ICollection<GheNgoi> GheNgois { get; set; } = new List<GheNgoi>();
     }
 
-    [Table("GheNgoi")]
     public class GheNgoi
     {
-        [Key]
         public int MaGhe { get; set; }
         public int MaPhong { get; set; }
         public virtual PhongChieu? PhongChieu { get; set; }
@@ -116,53 +99,43 @@ namespace GiaoDienKhachHang.Models
         public bool TrangThai { get; set; } = true;
     }
 
-    [Table("SuatChieu")]
     public class SuatChieu
     {
-        [Key]
         public int MaSuatChieu { get; set; }
         public int MaPhim { get; set; }
         public virtual Phim? Phim { get; set; }
         public int MaPhong { get; set; }
         public virtual PhongChieu? PhongChieu { get; set; }
-        [Column(TypeName = "date")]
         public DateTime NgayChieu { get; set; }
         public TimeSpan GioBatDau { get; set; }
         public TimeSpan GioKetThuc { get; set; }
-        [Column(TypeName = "decimal(12,2)")]
         public decimal GiaVe { get; set; }
         [MaxLength(30)]
         public string TrangThai { get; set; } = "DangMoBan";
         public virtual ICollection<GheSuatChieu> GheSuatChieus { get; set; } = new List<GheSuatChieu>();
     }
 
-    [Table("GheSuatChieu")]
     public class GheSuatChieu
     {
-        [Key]
         public int MaGheSuatChieu { get; set; }
         public int MaSuatChieu { get; set; }
         public virtual SuatChieu? SuatChieu { get; set; }
         public int MaGhe { get; set; }
         public virtual GheNgoi? GheNgoi { get; set; }
-        [Column(TypeName = "decimal(12,2)")]
         public decimal GiaVe { get; set; }
         [MaxLength(30)]
         public string TrangThai { get; set; } = "Trong";
         public DateTime? ThoiGianHetHan { get; set; }
     }
 
-    [Table("DatVe")]
     public class DatVe
     {
-        [Key]
         public int MaDatVe { get; set; }
         public int MaNguoiDung { get; set; }
         public virtual NguoiDung? NguoiDung { get; set; }
         public int MaSuatChieu { get; set; }
         public virtual SuatChieu? SuatChieu { get; set; }
         public DateTime NgayDat { get; set; } = DateTime.Now;
-        [Column(TypeName = "decimal(12,2)")]
         public decimal TongTien { get; set; }
         [MaxLength(30)]
         public string TrangThai { get; set; } = "ChoThanhToan";
@@ -170,24 +143,19 @@ namespace GiaoDienKhachHang.Models
         public virtual ICollection<ThanhToan> ThanhToans { get; set; } = new List<ThanhToan>();
     }
 
-    [Table("ChiTietDatVe")]
     public class ChiTietDatVe
     {
-        [Key]
         public int MaChiTiet { get; set; }
         public int MaDatVe { get; set; }
         public virtual DatVe? DatVe { get; set; }
         public int MaGheSuatChieu { get; set; }
         public virtual GheSuatChieu? GheSuatChieu { get; set; }
-        [Column(TypeName = "decimal(12,2)")]
         public decimal DonGia { get; set; }
         public virtual VeDienTu? VeDienTu { get; set; }
     }
 
-    [Table("VeDienTu")]
     public class VeDienTu
     {
-        [Key]
         public int MaVe { get; set; }
         public int MaChiTiet { get; set; }
         public virtual ChiTietDatVe? ChiTietDatVe { get; set; }
@@ -195,14 +163,12 @@ namespace GiaoDienKhachHang.Models
         public string MaQR { get; set; } = string.Empty;
         public DateTime NgayPhatHanh { get; set; } = DateTime.Now;
         [MaxLength(30)]
-        public string TrangThai { get; set; } = "ChuaSuDung"; // ChuaSuDung, DaSuDung, DaHuy
+        public string TrangThai { get; set; } = "ChuaSuDung";
         public DateTime? NgaySuDung { get; set; }
     }
 
-    [Table("ThanhToan")]
     public class ThanhToan
     {
-        [Key]
         public int MaThanhToan { get; set; }
         public int MaDatVe { get; set; }
         public virtual DatVe? DatVe { get; set; }
@@ -210,17 +176,14 @@ namespace GiaoDienKhachHang.Models
         public string PhuongThuc { get; set; } = string.Empty;
         [MaxLength(150)]
         public string? MaGiaoDich { get; set; }
-        [Column(TypeName = "decimal(12,2)")]
         public decimal SoTien { get; set; }
         public DateTime NgayThanhToan { get; set; } = DateTime.Now;
         [MaxLength(30)]
         public string TrangThai { get; set; } = "ChoXuLy";
     }
 
-    [Table("ThongBao")]
     public class ThongBao
     {
-        [Key]
         public int MaThongBao { get; set; }
         public int MaNguoiDung { get; set; }
         public virtual NguoiDung? NguoiDung { get; set; }
@@ -231,10 +194,8 @@ namespace GiaoDienKhachHang.Models
         public bool DaDoc { get; set; } = false;
     }
 
-    [Table("DanhGiaPhim")]
     public class DanhGiaPhim
     {
-        [Key]
         public int MaDanhGia { get; set; }
         public int MaNguoiDung { get; set; }
         public virtual NguoiDung? NguoiDung { get; set; }

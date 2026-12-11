@@ -29,6 +29,29 @@ namespace GiaoDienQuanTri.Services
             return dto == null ? null : MapNguoiDung(dto);
         }
 
+        public async Task<GatewayResult<NguoiDung>> DangNhapQuanTriAsync(string email, string matKhau)
+        {
+            var resp = await _http.PostAsJsonAsync("api/nguoidung/dang-nhap", new
+            {
+                Email = email.Trim(),
+                MatKhau = matKhau
+            });
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new(false, null, await ExtractErrorAsync(resp, "Email hoặc mật khẩu không chính xác."));
+            }
+
+            var wrapper = await resp.Content.ReadFromJsonAsync<DangNhapAdminResponseDto>(JsonOpts);
+            if (wrapper?.Data == null)
+            {
+                return new(false, null, "Không thể đọc thông tin tài khoản từ dịch vụ xác thực.");
+            }
+
+            var user = MapNguoiDung(wrapper.Data);
+            user.AccessToken = wrapper.Token;
+            return new(true, user, null);
+        }
+
         public async Task<GatewayResult<NguoiDung>> ThemNguoiDungAsync(NguoiDung model)
         {
             var resp = await _http.PostAsJsonAsync("api/nguoidung/dang-ky", new
@@ -208,6 +231,106 @@ namespace GiaoDienQuanTri.Services
                 : new(false, false, await ExtractErrorAsync(resp, "Không thể xóa thể loại."));
         }
 
+        // ======================== ĐẶT VÉ, THANH TOÁN & VÉ ĐIỆN TỬ ========================
+        public async Task<List<DonDatVeAdmin>> GetDatVesAsync(string? trangThai = null)
+        {
+            var url = string.IsNullOrWhiteSpace(trangThai)
+                ? "api/datve"
+                : $"api/datve?trangThai={Uri.EscapeDataString(trangThai)}";
+            var list = await GetListAsync<DonDatVeAdmin>(url);
+            foreach (var d in list)
+            {
+                d.PosterPhim = NormalizePoster(d.PosterPhim);
+            }
+            return list;
+        }
+
+        public async Task<DonDatVeAdmin?> GetDatVeByIdAsync(int id)
+        {
+            var dto = await GetOrNullAsync<DonDatVeAdmin>($"api/datve/{id}");
+            if (dto != null)
+            {
+                dto.PosterPhim = NormalizePoster(dto.PosterPhim);
+            }
+            return dto;
+        }
+
+        public async Task<GatewayResult<bool>> CapNhatTrangThaiDatVeAsync(int id, string trangThai)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/datve/{id}/trang-thai", new { TrangThai = trangThai });
+            return resp.IsSuccessStatusCode
+                ? new(true, true, null)
+                : new(false, false, await ExtractErrorAsync(resp, "Không thể cập nhật trạng thái đơn đặt vé."));
+        }
+
+        public async Task<GatewayResult<bool>> HuyDonDatVeAsync(int id)
+        {
+            var resp = await _http.PostAsync($"api/datve/{id}/huy", null);
+            return resp.IsSuccessStatusCode
+                ? new(true, true, null)
+                : new(false, false, await ExtractErrorAsync(resp, "Không thể hủy đơn đặt vé."));
+        }
+
+        public async Task<GatewayResult<bool>> XoaDonDatVeAsync(int id)
+        {
+            var resp = await _http.DeleteAsync($"api/datve/{id}");
+            return resp.IsSuccessStatusCode
+                ? new(true, true, null)
+                : new(false, false, await ExtractErrorAsync(resp, "Không thể xóa đơn đặt vé."));
+        }
+
+        public async Task<ThanhToanAdmin?> GetThanhToanByDatVeIdAsync(int maDatVe)
+        {
+            return await GetOrNullAsync<ThanhToanAdmin>($"api/thanhtoan/datve/{maDatVe}");
+        }
+
+        public async Task<GatewayResult<bool>> XacNhanThanhToanTaiQuayAsync(DonDatVeAdmin datVe, string phuongThuc = "TienMatTaiRap")
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "api/thanhtoan/tao-giao-dich")
+            {
+                Content = JsonContent.Create(new
+                {
+                    MaDatVe = datVe.MaDatVe,
+                    PhuongThuc = phuongThuc,
+                    SoTien = datVe.TongTien
+                })
+            };
+            req.Headers.TryAddWithoutValidation("X-Idempotency-Key", $"COUNTER-PAY-{datVe.MaDatVe}-{phuongThuc}");
+            var resp = await _http.SendAsync(req);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new(false, false, await ExtractErrorAsync(resp, "Không thể xác nhận giao dịch thanh toán."));
+            }
+
+            // DichVuThanhToan (Node.js) đã tự động gọi gRPC sang DichVuDatVe (C#) để phát hành vé QR
+            // và gọi gRPC sang DichVuThongBao (Node.js) để gửi thông báo cho khách hàng.
+            return new(true, true, null);
+        }
+
+        public async Task<List<VeDienTuAdmin>> GetVeByDatVeIdAsync(int maDatVe)
+        {
+            return await GetListAsync<VeDienTuAdmin>($"api/vedientu/datve/{maDatVe}");
+        }
+
+        public async Task<GatewayResult<bool>> PhatHanhVeAsync(int maDatVe)
+        {
+            var resp = await _http.PostAsync($"api/vedientu/phat-hanh/{maDatVe}", null);
+            return resp.IsSuccessStatusCode
+                ? new(true, true, null)
+                : new(false, false, await ExtractErrorAsync(resp, "Không thể phát hành vé điện tử."));
+        }
+
+        public async Task<KetQuaSoatVeAdmin?> SoatVeQRAsync(string maQR)
+        {
+            var resp = await _http.PostAsJsonAsync("api/vedientu/soat-ve", new { MaQR = maQR.Trim() });
+            var result = await resp.Content.ReadFromJsonAsync<KetQuaSoatVeAdmin>(JsonOpts);
+            if (result != null)
+            {
+                result.PosterPhim = NormalizePoster(result.PosterPhim);
+            }
+            return result;
+        }
+
         // ======================== HTTP HELPERS ========================
         private async Task<List<T>> GetListAsync<T>(string url)
         {
@@ -341,6 +464,13 @@ namespace GiaoDienQuanTri.Services
             public int MaTheLoai { get; set; }
             public string TenTheLoai { get; set; } = string.Empty;
             public int SoLuongPhim { get; set; }
+        }
+
+        private sealed class DangNhapAdminResponseDto
+        {
+            public string? Message { get; set; }
+            public string? Token { get; set; }
+            public NguoiDungGatewayDto? Data { get; set; }
         }
     }
 }

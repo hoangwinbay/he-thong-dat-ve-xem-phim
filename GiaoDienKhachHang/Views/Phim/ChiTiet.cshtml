@@ -133,36 +133,28 @@
                         <span>@groupDate.Key.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))</span>
                     </h6>
 
-                    @{
-                        var rapsInDate = groupDate.GroupBy(s => s.PhongChieu?.RapChieu).Where(r => r.Key != null);
-                    }
-
-                    @foreach (var rapGroup in rapsInDate)
-                    {
-                        var rap = rapGroup.Key!;
-                        <div class="bg-light p-3 rounded-3 mb-3 border">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <div>
-                                    <h6 class="fw-bold text-dark mb-1">
-                                        <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@rap.TenRap
-                                    </h6>
-                                    <small class="text-muted">@rap.DiaChi</small>
-                                </div>
-                            </div>
-                            <div class="d-flex flex-wrap gap-2 mt-3">
-                                @foreach (var sc in rapGroup.OrderBy(s => s.GioBatDau))
-                                {
-                                    <a asp-controller="DatVe" asp-action="ChonGhe" asp-route-id="@sc.MaSuatChieu"
-                                       class="btn btn-outline-danger btn-sm px-3 py-2 text-start text-decoration-none bg-white rounded-3 shadow-sm border">
-                                        <div class="fw-bold fs-6 text-pink-bold">@sc.GioBatDau.ToString(@"hh\:mm")</div>
-                                        <div class="small text-muted" style="font-size:0.75rem;">
-                                            @sc.PhongChieu?.TenPhong - @sc.GiaVe.ToString("N0") đ
-                                        </div>
-                                    </a>
-                                }
+                    <div class="bg-light p-3 rounded-3 mb-3 border">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-1">
+                                    <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap
+                                </h6>
+                                <small class="text-muted">@GiaoDienKhachHang.Models.ThongTinRapCineGo.DiaChi</small>
                             </div>
                         </div>
-                    }
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            @foreach (var sc in groupDate.OrderBy(s => s.GioBatDau))
+                            {
+                                <a asp-controller="DatVe" asp-action="ChonGhe" asp-route-id="@sc.MaSuatChieu"
+                                   class="btn btn-outline-danger btn-sm px-3 py-2 text-start text-decoration-none bg-white rounded-3 shadow-sm border">
+                                    <div class="fw-bold fs-6 text-pink-bold">@sc.GioBatDau.ToString(@"hh\:mm")</div>
+                                    <div class="small text-muted" style="font-size:0.75rem;">
+                                        @sc.PhongChieu?.TenPhong - @sc.GiaVe.ToString("N0") đ
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                    </div>
                 </div>
             }
         }
@@ -178,21 +170,6 @@
                 @(diemTb > 0 ? $"{diemTb:0.0} / 5.0 ⭐" : "Chưa có sao")
             </span>
         </div>
-
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
-                <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
 
         <div class="row g-4 mb-4">
             <!-- Score Overview -->
@@ -218,12 +195,22 @@
             <div class="col-md-8">
                 <div class="p-3 bg-light rounded-3 border">
                     <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pencil-square text-pink-bold me-2"></i>Viết đánh giá của bạn</h6>
-                    <form asp-action="GuiDanhGia" asp-controller="Phim" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="maPhim" value="@Model.MaPhim" />
+                    @if (Context.Session.GetInt32("MaNguoiDung") == null)
+                    {
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+                            <span class="text-muted small">Vui lòng đăng nhập tài khoản để gửi đánh giá và bình luận cho bộ phim này.</span>
+                            <a asp-controller="TaiKhoan" asp-action="DangNhap" asp-route-returnUrl="@Url.Action("ChiTiet", "Phim", new { id = Model.MaPhim })" class="btn-beta-pink btn-beta-sm">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập để đánh giá
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="GuiDanhGia" asp-controller="Phim" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="maPhim" value="@Model.MaPhim" />
 
-                        <div class="row g-2 mb-3">
-                            <div class="col-sm-6">
+                            <div class="mb-3">
                                 <label class="form-label text-muted small fw-bold">Chọn số sao trải nghiệm:</label>
                                 <select name="soSao" class="form-select bg-white text-dark border fw-bold" required>
                                     <option value="5" selected>⭐⭐⭐⭐⭐ - 5 Sao (Tuyệt phẩm)</option>
@@ -233,20 +220,16 @@
                                     <option value="1">⭐ - 1 Sao (Kém)</option>
                                 </select>
                             </div>
-                            <div class="col-sm-6">
-                                <label class="form-label text-muted small fw-bold">Email tài khoản (nếu chưa đăng nhập):</label>
-                                <input type="email" name="email" class="form-control bg-white text-dark border" placeholder="Email của bạn..." />
+
+                            <div class="mb-3">
+                                <textarea name="binhLuan" class="form-control bg-white text-dark border" rows="3" placeholder="Chia sẻ cảm nhận về diễn xuất, âm thanh, kỹ xảo của bộ phim..." maxlength="1000"></textarea>
                             </div>
-                        </div>
 
-                        <div class="mb-3">
-                            <textarea name="binhLuan" class="form-control bg-white text-dark border" rows="3" placeholder="Chia sẻ cảm nhận về diễn xuất, âm thanh, kỹ xảo của bộ phim..." maxlength="1000"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn-beta-pink btn-beta-sm">
-                            <i class="bi bi-send-fill me-1"></i> Gửi đánh giá ngay
-                        </button>
-                    </form>
+                            <button type="submit" class="btn-beta-pink btn-beta-sm">
+                                <i class="bi bi-send-fill me-1"></i> Gửi đánh giá ngay
+                            </button>
+                        </form>
+                    }
                 </div>
             </div>
         </div>

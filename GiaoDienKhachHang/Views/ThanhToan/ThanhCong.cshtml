@@ -5,7 +5,6 @@
     var suat = dv?.SuatChieu;
     var phim = suat?.Phim;
     var phong = suat?.PhongChieu;
-    var rap = phong?.RapChieu;
     var ghes = dv?.ChiTietDatVes.Select(ct => ct.GheSuatChieu?.GheNgoi).Where(g => g != null).ToList() ?? new();
 }
 
@@ -38,7 +37,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-8">
                             <h6 class="fw-bold text-dark mb-1 text-uppercase">@phim?.TenPhim</h6>
-                            <div class="small text-muted"><i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@rap?.TenRap • @phong?.TenPhong</div>
+                            <div class="small text-muted"><i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap • @phong?.TenPhong</div>
                             <div class="small text-dark"><i class="bi bi-clock-fill text-pink-bold me-1"></i>@suat?.GioBatDau.ToString(@"hh\:mm") - Ngày @suat?.NgayChieu.ToString("dd/MM/yyyy")</div>
                         </div>
                         <div class="col-4 text-end">

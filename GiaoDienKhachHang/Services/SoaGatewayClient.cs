@@ -42,48 +42,32 @@ namespace GiaoDienKhachHang.Services
             }).ToList();
         }
 
-        // ======================== RAP & PHONG CHIEU ========================
-        public async Task<List<RapChieu>> GetRapsAsync()
+        // ======================== PHONG CHIEU, SUAT CHIEU & GHE ========================
+        public async Task<List<PhongChieu>> GetPhongChieusAsync()
         {
-            var list = await GetListAsync<RapGatewayDto>("api/rap");
-            return list.Select(r => new RapChieu
+            var list = await GetListAsync<PhongGatewayDto>("api/phongchieu");
+            return list.Select(p => new PhongChieu
             {
-                MaRap = r.MaRap,
-                TenRap = r.TenRap,
-                DiaChi = r.DiaChi,
-                SoDienThoai = r.SoDienThoai,
-                TrangThai = r.TrangThai,
-                PhongChieus = r.PhongChieus.Select(p => new PhongChieu
-                {
-                    MaPhong = p.MaPhong,
-                    MaRap = p.MaRap,
-                    TenPhong = p.TenPhong,
-                    LoaiPhong = p.LoaiPhong,
-                    SoLuongGhe = p.SoLuongGhe
-                }).ToList()
+                MaPhong = p.MaPhong,
+                TenPhong = p.TenPhong,
+                LoaiPhong = p.LoaiPhong,
+                SoLuongGhe = p.SoLuongGhe,
+                TrangThai = p.TrangThai
             }).ToList();
         }
 
         public async Task<Dictionary<int, PhongChieu>> GetPhongMapAsync()
         {
-            var raps = await GetRapsAsync();
-            var map = new Dictionary<int, PhongChieu>();
-            foreach (var r in raps)
-            {
-                foreach (var p in r.PhongChieus)
-                {
-                    p.RapChieu = r;
-                    map[p.MaPhong] = p;
-                }
-            }
-            return map;
+            var phongs = await GetPhongChieusAsync();
+            return phongs.ToDictionary(p => p.MaPhong, p => p);
         }
 
-        // ======================== SUAT CHIEU & GHE ========================
-        public async Task<List<SuatChieu>> GetSuatChieusAsync(int? maPhim = null, string? trangThai = null)
+        public async Task<List<SuatChieu>> GetSuatChieusAsync(int? maPhim = null, int? maPhong = null, DateTime? ngayChieu = null, string? trangThai = null)
         {
             var parts = new List<string>();
             if (maPhim.HasValue) parts.Add($"maPhim={maPhim.Value}");
+            if (maPhong.HasValue) parts.Add($"maPhong={maPhong.Value}");
+            if (ngayChieu.HasValue) parts.Add($"ngayChieu={ngayChieu.Value:yyyy-MM-dd}");
             if (!string.IsNullOrWhiteSpace(trangThai)) parts.Add($"trangThai={Uri.EscapeDataString(trangThai)}");
             var url = parts.Count > 0 ? $"api/suatchieu?{string.Join("&", parts)}" : "api/suatchieu";
 
@@ -179,7 +163,9 @@ namespace GiaoDienKhachHang.Services
             {
                 return new(false, null, "Không đọc được thông tin tài khoản từ dịch vụ.");
             }
-            return new(true, MapNguoiDung(wrapper.Data), null);
+            var user = MapNguoiDung(wrapper.Data);
+            user.AccessToken = wrapper.Token;
+            return new(true, user, null);
         }
 
         public async Task<GatewayResult<NguoiDung>> DangKyAsync(string hoTen, string email, string matKhau, string? soDienThoai)
@@ -197,7 +183,12 @@ namespace GiaoDienKhachHang.Services
             }
 
             var dto = await resp.Content.ReadFromJsonAsync<NguoiDungGatewayDto>(JsonOpts);
-            return new(true, dto == null ? null : MapNguoiDung(dto), null);
+            var user = dto == null ? null : MapNguoiDung(dto);
+            if (user != null)
+            {
+                user.AccessToken = dto!.Token;
+            }
+            return new(true, user, null);
         }
 
         public async Task<GatewayResult<bool>> CapNhatNguoiDungAsync(int id, string hoTen, string? soDienThoai)
@@ -220,7 +211,7 @@ namespace GiaoDienKhachHang.Services
             return new(true, true, null);
         }
 
-        // ======================== DAT VE ========================
+        // ======================== DAT VE & VE DIEN TU ========================
         public async Task<List<DatVe>> GetDatVesAsync()
         {
             var list = await GetListAsync<DonDatVeGatewayDto>("api/datve");
@@ -241,12 +232,18 @@ namespace GiaoDienKhachHang.Services
 
         public async Task<GatewayResult<DatVe>> TaoDonDatVeAsync(int maNguoiDung, int maSuatChieu, List<int> danhSachMaGheSuatChieu)
         {
-            var resp = await _http.PostAsJsonAsync("api/datve", new
+            using var req = new HttpRequestMessage(HttpMethod.Post, "api/datve")
             {
-                MaNguoiDung = maNguoiDung,
-                MaSuatChieu = maSuatChieu,
-                DanhSachMaGheSuatChieu = danhSachMaGheSuatChieu
-            });
+                Content = JsonContent.Create(new
+                {
+                    MaNguoiDung = maNguoiDung,
+                    MaSuatChieu = maSuatChieu,
+                    DanhSachMaGheSuatChieu = danhSachMaGheSuatChieu
+                })
+            };
+            req.Headers.TryAddWithoutValidation("X-Idempotency-Key",
+                $"BOOK-{maNguoiDung}-{maSuatChieu}-{string.Join("-", danhSachMaGheSuatChieu.OrderBy(x => x))}-{DateTime.UtcNow:yyyyMMddHHmm}");
+            var resp = await _http.SendAsync(req);
             if (!resp.IsSuccessStatusCode)
             {
                 return new(false, null, await ExtractErrorAsync(resp, "Không thể tạo đơn đặt vé."));
@@ -266,37 +263,6 @@ namespace GiaoDienKhachHang.Services
             return new(true, true, null);
         }
 
-        // ======================== THANH TOAN ========================
-        public async Task<ThanhToan?> GetThanhToanByIdAsync(int id)
-        {
-            var dto = await GetOrNullAsync<ThanhToanGatewayDto>($"api/thanhtoan/{id}");
-            return dto == null ? null : MapThanhToan(dto);
-        }
-
-        public async Task<ThanhToan?> GetThanhToanByDatVeIdAsync(int maDatVe)
-        {
-            var dto = await GetOrNullAsync<ThanhToanGatewayDto>($"api/thanhtoan/datve/{maDatVe}");
-            return dto == null ? null : MapThanhToan(dto);
-        }
-
-        public async Task<GatewayResult<KetQuaThanhToanGatewayDto>> TaoGiaoDichThanhToanAsync(int maDatVe, string phuongThuc, decimal? soTien = null)
-        {
-            var resp = await _http.PostAsJsonAsync("api/thanhtoan/tao-giao-dich", new
-            {
-                MaDatVe = maDatVe,
-                PhuongThuc = phuongThuc,
-                SoTien = soTien
-            });
-            if (!resp.IsSuccessStatusCode)
-            {
-                return new(false, null, await ExtractErrorAsync(resp, "Thanh toán thất bại."));
-            }
-
-            var dto = await resp.Content.ReadFromJsonAsync<KetQuaThanhToanGatewayDto>(JsonOpts);
-            return new(true, dto, null);
-        }
-
-        // ======================== VE DIEN TU ========================
         public async Task<List<VeDienTu>> GetVeByDatVeIdAsync(int maDatVe)
         {
             var list = await GetListAsync<VeDienTuGatewayDto>($"api/vedientu/datve/{maDatVe}");
@@ -317,6 +283,41 @@ namespace GiaoDienKhachHang.Services
                 return new(false, false, await ExtractErrorAsync(resp, "Không thể phát hành vé điện tử."));
             }
             return new(true, true, null);
+        }
+
+        // ======================== THANH TOAN ========================
+        public async Task<ThanhToan?> GetThanhToanByIdAsync(int id)
+        {
+            var dto = await GetOrNullAsync<ThanhToanGatewayDto>($"api/thanhtoan/{id}");
+            return dto == null ? null : MapThanhToan(dto);
+        }
+
+        public async Task<ThanhToan?> GetThanhToanByDatVeIdAsync(int maDatVe)
+        {
+            var dto = await GetOrNullAsync<ThanhToanGatewayDto>($"api/thanhtoan/datve/{maDatVe}");
+            return dto == null ? null : MapThanhToan(dto);
+        }
+
+        public async Task<GatewayResult<KetQuaThanhToanGatewayDto>> TaoGiaoDichThanhToanAsync(int maDatVe, string phuongThuc, decimal? soTien = null)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "api/thanhtoan/tao-giao-dich")
+            {
+                Content = JsonContent.Create(new
+                {
+                    MaDatVe = maDatVe,
+                    PhuongThuc = phuongThuc,
+                    SoTien = soTien
+                })
+            };
+            req.Headers.TryAddWithoutValidation("X-Idempotency-Key", $"PAY-{maDatVe}-{phuongThuc}");
+            var resp = await _http.SendAsync(req);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new(false, null, await ExtractErrorAsync(resp, "Thanh toán thất bại."));
+            }
+
+            var dto = await resp.Content.ReadFromJsonAsync<KetQuaThanhToanGatewayDto>(JsonOpts);
+            return new(true, dto, null);
         }
 
         // ======================== THONG BAO ========================
@@ -555,8 +556,7 @@ namespace GiaoDienKhachHang.Services
                 },
                 PhongChieu = new PhongChieu
                 {
-                    TenPhong = dto.TenPhong,
-                    RapChieu = new RapChieu { TenRap = dto.TenRap }
+                    TenPhong = dto.TenPhong
                 }
             },
             ChiTietDatVes = dto.DanhSachGhe.Select(g => new ChiTietDatVe
@@ -629,12 +629,7 @@ namespace GiaoDienKhachHang.Services
                         },
                         PhongChieu = new PhongChieu
                         {
-                            TenPhong = dto.TenPhong,
-                            RapChieu = new RapChieu
-                            {
-                                TenRap = dto.TenRap,
-                                DiaChi = dto.DiaChiRap
-                            }
+                            TenPhong = dto.TenPhong
                         }
                     }
                 },
@@ -693,23 +688,13 @@ namespace GiaoDienKhachHang.Services
             public string TenTheLoai { get; set; } = string.Empty;
         }
 
-        private sealed class RapGatewayDto
-        {
-            public int MaRap { get; set; }
-            public string TenRap { get; set; } = string.Empty;
-            public string? DiaChi { get; set; }
-            public string? SoDienThoai { get; set; }
-            public bool TrangThai { get; set; }
-            public List<PhongGatewayDto> PhongChieus { get; set; } = new();
-        }
-
         private sealed class PhongGatewayDto
         {
             public int MaPhong { get; set; }
-            public int MaRap { get; set; }
             public string TenPhong { get; set; } = string.Empty;
             public string? LoaiPhong { get; set; }
             public int? SoLuongGhe { get; set; }
+            public bool TrangThai { get; set; }
         }
 
         private sealed class SuatChieuGatewayDto
@@ -757,10 +742,12 @@ namespace GiaoDienKhachHang.Services
             public string VaiTro { get; set; } = string.Empty;
             public DateTime NgayTao { get; set; }
             public bool TrangThai { get; set; }
+            public string? Token { get; set; }
         }
 
         private sealed class DangNhapResponseDto
         {
+            public string? Token { get; set; }
             public NguoiDungGatewayDto? Data { get; set; }
         }
 
@@ -775,7 +762,6 @@ namespace GiaoDienKhachHang.Services
             public int MaPhim { get; set; }
             public string TenPhim { get; set; } = string.Empty;
             public string? PosterPhim { get; set; }
-            public string TenRap { get; set; } = string.Empty;
             public string TenPhong { get; set; } = string.Empty;
             public DateTime NgayChieu { get; set; }
             public TimeSpan GioBatDau { get; set; }
@@ -836,8 +822,6 @@ namespace GiaoDienKhachHang.Services
             public string? PosterPhim { get; set; }
             public string? DoTuoi { get; set; }
             public int ThoiLuong { get; set; }
-            public string TenRap { get; set; } = string.Empty;
-            public string? DiaChiRap { get; set; }
             public string TenPhong { get; set; } = string.Empty;
             public DateTime NgayChieu { get; set; }
             public TimeSpan GioBatDau { get; set; }

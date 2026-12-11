@@ -6,7 +6,6 @@
     var suat = dv?.SuatChieu;
     var phim = suat?.Phim;
     var phong = suat?.PhongChieu;
-    var rap = phong?.RapChieu;
     var ghe = ct?.GheSuatChieu?.GheNgoi;
     var qrUrl = $"https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={Uri.EscapeDataString(Model.MaQR)}";
 }
@@ -70,8 +69,8 @@
                     <div class="bg-light p-3 rounded-3 border mb-3 small">
                         <div class="row g-2">
                             <div class="col-6">
-                                <span class="text-muted">Cụm rạp:</span>
-                                <div class="fw-bold text-dark">@rap?.TenRap</div>
+                                <span class="text-muted">Rạp chiếu:</span>
+                                <div class="fw-bold text-dark">@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</div>
                             </div>
                             <div class="col-6">
                                 <span class="text-muted">Phòng chiếu:</span>

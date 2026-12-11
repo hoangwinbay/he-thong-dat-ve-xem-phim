@@ -44,8 +44,21 @@ namespace GiaoDienQuanTri.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Them(NguoiDung model)
         {
+            var emailError = ValidateEmailFormat(model.Email);
+            if (emailError != null)
+            {
+                ModelState.AddModelError("Email", emailError);
+            }
+
+            var passwordError = ValidateStrongPassword(model.MatKhau);
+            if (passwordError != null)
+            {
+                ModelState.AddModelError("MatKhau", passwordError);
+            }
+
             var existingUsers = await _gateway.GetNguoiDungsAsync();
-            if (existingUsers.Any(u => u.Email.Equals(model.Email, StringComparison.OrdinalIgnoreCase)))
+            if (!string.IsNullOrWhiteSpace(model.Email) &&
+                existingUsers.Any(u => u.Email.Equals(model.Email.Trim(), StringComparison.OrdinalIgnoreCase)))
             {
                 ModelState.AddModelError("Email", "Email này đã được sử dụng.");
             }
@@ -109,6 +122,54 @@ namespace GiaoDienQuanTri.Controllers
                 TempData["ErrorMessage"] = res.ErrorMessage ?? "Không thể xóa người dùng.";
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        private static string? ValidateEmailFormat(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return "Email không được để trống.";
+
+            var trimmed = email.Trim();
+            if (trimmed.Length > 150)
+                return "Email không được vượt quá 150 ký tự.";
+
+            if (trimmed.Any(char.IsWhiteSpace) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
+                return "Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).";
+
+            var parts = trimmed.Split('@');
+            if (parts.Length != 2 ||
+                trimmed.Contains("..", StringComparison.Ordinal) ||
+                parts[0].StartsWith('.') || parts[0].EndsWith('.') ||
+                parts[1].StartsWith('.') || parts[1].EndsWith('.') ||
+                parts[1].StartsWith('-') || parts[1].EndsWith('-'))
+                return "Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).";
+
+            return null;
+        }
+
+        private static string? ValidateStrongPassword(string? password)
+        {
+            if (string.IsNullOrEmpty(password))
+                return "Mật khẩu không được để trống.";
+
+            var missing = new List<string>();
+            if (password.Length < 8 || password.Length > 100)
+                missing.Add("từ 8 đến 100 ký tự");
+            if (password.Any(char.IsWhiteSpace))
+                missing.Add("không chứa khoảng trắng");
+            if (!password.Any(c => c >= 'a' && c <= 'z'))
+                missing.Add("ít nhất 1 chữ thường (a-z)");
+            if (!password.Any(c => c >= 'A' && c <= 'Z'))
+                missing.Add("ít nhất 1 chữ hoa (A-Z)");
+            if (!password.Any(c => c >= '0' && c <= '9'))
+                missing.Add("ít nhất 1 chữ số (0-9)");
+            if (!password.Any(c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c)))
+                missing.Add("ít nhất 1 ký tự đặc biệt (!@#$%^&*...)");
+
+            return missing.Count > 0
+                ? $"Mật khẩu chưa đạt yêu cầu: cần {string.Join(", ", missing)}."
+                : null;
         }
     }
 }

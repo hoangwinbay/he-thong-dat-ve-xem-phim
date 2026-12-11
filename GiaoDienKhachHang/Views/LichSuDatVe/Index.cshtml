@@ -26,41 +26,7 @@
         </div>
     </div>
 
-    <!-- Thông báo -->
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0" role="alert">
-            <i class="bi bi-check-circle-fill me-2 fs-5"></i>@TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    <!-- Tra cứu qua email nếu chưa đăng nhập -->
-    <div class="p-3 bg-white rounded-3 border shadow-sm mb-4">
-        <form method="get" class="row g-2 align-items-center">
-            <div class="col-md-9">
-                <div class="input-group">
-                    <span class="input-group-text bg-light text-muted border"><i class="bi bi-search text-pink-bold"></i></span>
-                    <input type="email" name="emailTraCuu" class="form-control bg-white text-dark border" 
-                           value="@ViewBag.EmailTraCuu" placeholder="Nhập email bạn đã dùng đặt vé để tra cứu..." />
-                </div>
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn-beta-pink w-100 justify-content-center btn-beta-sm">
-                    <i class="bi bi-search me-1"></i> Tra cứu vé
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <!-- Danh sách đơn đặt vé -->
+    <!-- Danh sách đơn đặt vé của tài khoản đang đăng nhập -->
     @if (Model == null || !Model.Any())
     {
         <div class="p-5 bg-white border rounded-3 text-center my-4 shadow-sm">
@@ -82,7 +48,6 @@
                 var suatChieu = dv.SuatChieu;
                 var phim = suatChieu?.Phim;
                 var phong = suatChieu?.PhongChieu;
-                var rap = phong?.RapChieu;
                 var ghes = dv.ChiTietDatVes.Select(ct => ct.GheSuatChieu?.GheNgoi).Where(g => g != null).ToList();
 
                 <div class="col-12">
@@ -147,7 +112,7 @@
                                     </a>
                                 </h5>
                                 <div class="small text-muted mb-2">
-                                    <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i><strong>@(rap?.TenRap ?? "Rạp")</strong> - @(phong?.TenPhong ?? "Phòng chiếu")
+                                    <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i><strong>@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</strong> - @(phong?.TenPhong ?? "Phòng chiếu")
                                 </div>
                                 <div class="small text-dark mb-2">
                                     <i class="bi bi-clock-fill text-pink-bold me-1"></i>Suất chiếu: 

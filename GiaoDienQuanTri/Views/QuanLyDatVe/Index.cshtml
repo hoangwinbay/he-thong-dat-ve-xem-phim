@@ -1,0 +1,172 @@
+@model IEnumerable<GiaoDienQuanTri.Models.DonDatVeAdmin>
+@{
+    ViewData["Title"] = "Quản lý Đặt vé";
+    decimal tongDoanhThu = ViewBag.TongDoanhThu is decimal dt ? dt : 0m;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h3 class="fw-bold mb-0">
+        <i class="bi bi-ticket-perforated-fill text-pink-bold me-2"></i>Quản lý Đặt vé
+    </h3>
+    <a asp-action="SoatVe" class="btn btn-beta-pink rounded-pill shadow-sm">
+        <i class="bi bi-qr-code-scan me-1"></i>Soát vé QR tại cổng
+    </a>
+</div>
+
+<!-- Thống kê nhanh đơn đặt vé -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3 col-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-bold text-uppercase">Tổng đơn đặt vé</div>
+                <div class="fs-3 fw-bold text-dark">@ViewBag.TongDon</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-bold text-uppercase">Đã thanh toán</div>
+                <div class="fs-3 fw-bold text-success">@ViewBag.DonDaThanhToan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-bold text-uppercase">Chờ thanh toán</div>
+                <div class="fs-3 fw-bold text-warning">@ViewBag.DonChoThanhToan</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body py-3">
+                <div class="text-muted small fw-bold text-uppercase">Doanh thu thực thu</div>
+                <div class="fs-4 fw-bold text-pink-bold">@tongDoanhThu.ToString("N0") đ</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bộ lọc tìm kiếm -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control"
+                       placeholder="Tìm mã đơn (#1), tên khách hàng, email, SĐT, tên phim..." />
+            </div>
+            <div class="col-md-4">
+                <select name="trangThai" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="DaThanhToan" selected="@(ViewBag.TrangThai == "DaThanhToan")">Đã thanh toán</option>
+                    <option value="ChoThanhToan" selected="@(ViewBag.TrangThai == "ChoThanhToan")">Chờ thanh toán</option>
+                    <option value="DaHuy" selected="@(ViewBag.TrangThai == "DaHuy")">Đã hủy</option>
+                    <option value="HetHan" selected="@(ViewBag.TrangThai == "HetHan")">Hết hạn giữ ghế</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary" title="Đặt lại"><i class="bi bi-arrow-counterclockwise"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng danh sách đơn đặt vé -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Phim &amp; Phòng chiếu</th>
+                        <th>Suất chiếu</th>
+                        <th>Ghế đặt</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-2 d-block mb-2 text-pink-bold"></i>
+                                Không tìm thấy đơn đặt vé nào phù hợp.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var d in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold text-pink-bold">#@d.MaDatVe</td>
+                                <td>
+                                    <div class="fw-semibold">@d.TenNguoiDung</div>
+                                    <div class="small text-muted">@d.EmailNguoiDung</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@d.TenPhim</div>
+                                    <div class="small text-muted"><i class="bi bi-door-open me-1"></i>@d.TenPhong</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@d.GioBatDau.ToString(@"hh\:mm")</div>
+                                    <div class="small text-muted">@d.NgayChieu.ToString("dd/MM/yyyy")</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var g in d.DanhSachGhe)
+                                        {
+                                            <span class="badge bg-danger">@g.ViTriGhe</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted mt-1">@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
+                                </td>
+                                <td class="text-end fw-bold text-dark">@d.TongTien.ToString("N0") đ</td>
+                                <td>
+                                    @if (d.TrangThai == "DaThanhToan")
+                                    {
+                                        <span class="badge bg-success rounded-pill">Đã thanh toán</span>
+                                    }
+                                    else if (d.TrangThai == "ChoThanhToan")
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-pill">Chờ thanh toán</span>
+                                    }
+                                    else if (d.TrangThai == "DaHuy")
+                                    {
+                                        <span class="badge bg-secondary rounded-pill">Đã hủy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger rounded-pill">@d.TrangThai</span>
+                                    }
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a asp-action="ChiTiet" asp-route-id="@d.MaDatVe" class="btn btn-sm btn-outline-primary me-1" title="Xem chi tiết &amp; Xử lý">
+                                        <i class="bi bi-eye"></i> Chi tiết
+                                    </a>
+                                    @if (d.TrangThai == "ChoThanhToan")
+                                    {
+                                        <form asp-action="HuyDon" asp-route-id="@d.MaDatVe" method="post" class="d-inline"
+                                              onsubmit="return confirm('Hủy đơn đặt vé #@d.MaDatVe và giải phóng ghế?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hủy đơn">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

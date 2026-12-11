@@ -1,4 +1,4 @@
-﻿using GiaoDienKhachHang.Models;
+using GiaoDienKhachHang.Models;
 using GiaoDienKhachHang.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -64,23 +64,13 @@ namespace GiaoDienKhachHang.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> GuiDanhGia(int maPhim, int soSao, string? binhLuan, string? email)
+        public async Task<IActionResult> GuiDanhGia(int maPhim, int soSao, string? binhLuan)
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            if (!maNguoiDung.HasValue && !string.IsNullOrWhiteSpace(email))
-            {
-                var users = await _gateway.GetNguoiDungsAsync();
-                var user = users.FirstOrDefault(u => u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (user != null)
-                {
-                    maNguoiDung = user.MaNguoiDung;
-                }
-            }
-
             if (!maNguoiDung.HasValue)
             {
-                TempData["Error"] = "Vui lòng đăng nhập hoặc nhập đúng email tài khoản đã đăng ký để gửi đánh giá phim.";
-                return RedirectToAction(nameof(ChiTiet), new { id = maPhim });
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản để gửi đánh giá phim.";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(ChiTiet), "Phim", new { id = maPhim }) });
             }
 
             if (soSao < 1 || soSao > 5)

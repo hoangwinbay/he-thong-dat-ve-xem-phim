@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: CineGo Polyglot SOA + gRPC API Gateway (CongKetNoiAPI)
+  version: 3.0.0
+  description: |
+    Đặc tả Hợp đồng API Biên chuẩn hóa (RESTful JSON) của Cổng kết nối CongKetNoiAPI (:5005),
+    đứng trước 06 dịch vụ nghiệp vụ đa ngôn ngữ giao tiếp qua gRPC HTTP/2 + Protocol Buffers:
+    - C# (.NET 8): DichVuQuanLyNguoiDung (:6244), DichVuDatVe (:6086)
+    - Python (FastAPI + grpc.aio): DichVuQuanLyPhim (:6081), DichVuQuanLySuatChieu (:6053)
+    - Node.js (Express + @grpc/grpc-js): DichVuThanhToan (:6087), DichVuThongBao (:6089)
+servers:
+  - url: http://localhost:5005
+    description: Cổng kết nối API Gateway (CongKetNoiAPI)
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT HS256 được cấp bởi POST /api/nguoidung/dang-nhap hoặc /api/nguoidung/dang-ky
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        example: CID-20261211160000-ABCDEF12
+      description: Mã truy vết xuyên suốt từ Gateway qua các dịch vụ gRPC. Nếu bỏ trống, Gateway tự sinh.
+    IdempotencyKeyHeader:
+      name: X-Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        example: PAY-10-VNPAY-001
+      description: Khóa chống xử lý trùng cho thao tác tạo đơn đặt vé / thanh toán (TTL 15 phút).
+  schemas:
+    StandardError:
+      type: object
+      required: [errorType, retryable, message]
+      properties:
+        errorCode:
+          type: string
+          example: INVALID_STATE_TRANSITION
+        errorType:
+          type: string
+          enum: [BusinessError, ValidationError, AuthenticationError, AuthorizationError, ConnectionError, TimeoutError, SystemError]
+        retryable:
+          type: boolean
+          description: false với lỗi nghiệp vụ/xác thực (4xx); true với lỗi mạng/timeout tạm thời (503/504)
+        correlationId:
+          type: string
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, matKhau]
+      properties:
+        email: { type: string, format: email, example: buituananh@gmail.com }
+        matKhau: { type: string, example: "123456" }
+    CreateBookingRequest:
+      type: object
+      required: [maNguoiDung, maSuatChieu, danhSachMaGheSuatChieu]
+      properties:
+        maNguoiDung: { type: integer, minimum: 1, example: 4 }
+        maSuatChieu: { type: integer, minimum: 1, example: 1 }
+        danhSachMaGheSuatChieu:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { type: integer }
+          example: [12, 13]
+    PaymentRequest:
+      type: object
+      required: [maDatVe, phuongThuc]
+      properties:
+        maDatVe: { type: integer, minimum: 1, example: 10 }
+        phuongThuc:
+          type: string
+          enum: [VNPAY, MoMo, ZaloPay, ChuyenKhoan, TienMatTaiRap]
+          example: VNPAY
+        soTien: { type: number, minimum: 1 }
+paths:
+  /api/gateway/health:
+    get:
+      summary: Thăm dò sức khỏe 6/6 dịch vụ đa ngôn ngữ qua gRPC CheckHealth
+      responses:
+        "200": { description: Trả về danh sách 6 dịch vụ gRPC kèm thời gian phản hồi (ms) }
+  /api/gateway/traces/{correlationId}:
+    get:
+      summary: Tra cứu nhật ký phân tán theo Correlation ID hoặc mã đơn nghiệp vụ
+      parameters:
+        - name: correlationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Danh sách các bước gọi dịch vụ khớp với Correlation ID }
+  /api/nguoidung/dang-nhap:
+    post:
+      summary: Đăng nhập tài khoản (PBKDF2-HMAC-SHA256) và nhận JWT Bearer Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200": { description: Đăng nhập thành công kèm JWT Token và thông tin vai trò RBAC }
+        "401":
+          description: Sai thông tin đăng nhập hoặc tài khoản bị khóa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StandardError" }
+  /api/nguoidung:
+    get:
+      summary: Lấy danh sách người dùng toàn hệ thống (Chỉ QuanTri)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Danh sách người dùng (đã ẩn MatKhauHash) }
+        "401": { description: Thiếu hoặc sai JWT }
+        "403": { description: Không đủ quyền (KhachHang hoặc NhanVien bị từ chối) }
+  /api/phim:
+    get:
+      summary: Lấy danh sách phim đang chiếu / sắp chiếu (Công khai)
+      parameters:
+        - name: trangThai
+          in: query
+          schema: { type: string, enum: [DangChieu, SapChieu, NgungChieu] }
+      responses:
+        "200": { description: Danh sách phim từ DichVuQuanLyPhim (Python gRPC :6081) }
+  /api/ghe/suat-chieu/{maSuatChieu}:
+    get:
+      summary: Lấy sơ đồ ghế thời gian thực (tự nhả ghế giữ quá hạn 10 phút)
+      parameters:
+        - name: maSuatChieu
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Ma trận ghế và số lượng ghế Trống/ĐangGiữ/ĐãĐặt }
+  /api/datve:
+    get:
+      summary: Lấy toàn bộ đơn đặt vé (Chỉ NhanVien hoặc QuanTri)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Danh sách đơn đặt vé toàn rạp }
+        "403": { description: Khách hàng bị chặn với 403 Forbidden }
+    post:
+      summary: Tạo đơn đặt vé và khóa giữ ghế 10 phút qua gRPC C# -> Python
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CorrelationIdHeader" }
+        - { $ref: "#/components/parameters/IdempotencyKeyHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBookingRequest" }
+      responses:
+        "201": { description: Tạo đơn trạng thái ChoThanhToan và giữ ghế DangGiu thành công }
+        "400": { description: Lỗi dữ liệu hoặc ghế đã có người giữ/đặt (BusinessError, retryable=false) }
+        "403": { description: Tạo đơn hộ tài khoản khác (AuthorizationError) }
+        "503": { description: Dịch vụ Suất chiếu mất kết nối gRPC sau khi đã thử retry tối đa 2 lần }
+  /api/datve/{id}:
+    get:
+      summary: Xem chi tiết đơn đặt vé (KhachHang chỉ xem được đơn của chính mình)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Chi tiết đơn vé hợp lệ }
+        "403": { description: Chống IDOR — Từ chối xem đơn vé của khách hàng khác }
+  /api/datve/{id}/trang-thai:
+    put:
+      summary: Chuyển trạng thái đơn đặt vé theo máy trạng thái hợp lệ (NhanVien / QuanTri)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Chuyển trạng thái thành công }
+        "409": { description: Vi phạm máy trạng thái (ví dụ từ DaHuy sang DaThanhToan) }
+  /api/datve/{id}/huy:
+    post:
+      summary: Hủy đơn đặt vé và gọi gRPC sang Python trả ghế về trạng thái Trong
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Đã hủy đơn và giải phóng ghế }
+        "409": { description: Không thể hủy lại nếu vi phạm máy trạng thái }
+  /api/datve/{id}/gia-han:
+    post:
+      summary: Gia hạn giữ ghế +5 phút theo trạng thái (Chỉ hợp lệ khi đơn đang ChoThanhToan)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Đã gia hạn thời gian giữ ghế qua Python SuatChieuGrpc }
+        "409": { description: Vi phạm trạng thái (đơn đã DaThanhToan hoặc DaHuy không được gia hạn) }
+  /api/thanhtoan/tao-giao-dich:
+    post:
+      summary: Thanh toán đơn đặt vé -> Gọi chuỗi gRPC Node.js -> C# -> Python + Node.js Thông báo
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CorrelationIdHeader" }
+        - { $ref: "#/components/parameters/IdempotencyKeyHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentRequest" }
+      responses:
+        "200": { description: Thanh toán thành công (ThanhCong), phát hành mã QR CINEGO-... và đẩy thông báo }
+        "202": { description: Phản hồi chậm / chưa rõ kết quả -> Giao dịch lưu trạng thái ChoXuLy chờ đối soát }
+        "422": { description: Lỗi giữa quy trình -> Đã tự động xử lý bù ThanhToan về ThatBai }
+        "409": { description: Đơn đã thanh toán hoặc đã bị hủy/hết hạn }
+  /api/thanhtoan/tra-cuu:
+    get:
+      summary: Tra cứu trạng thái giao dịch (ChoXuLy / ThanhCong / ThatBai / HoanTien) trước khi quyết định gửi lại hay hủy
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: maDatVe
+          in: query
+          schema: { type: integer }
+        - name: maGiaoDich
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: Trả về trạng thái mới nhất của giao dịch ThanhToan }
+  /api/thanhtoan/doi-soat/{maDatVe}:
+    post:
+      summary: Đối soát giao dịch trạng thái chưa rõ (ChoXuLy) với DichVuDatVe trước khi chốt ThanhCong hay bù ThatBai
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: maDatVe
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Kết quả đối soát (CONFIRMED_FROM_DOWNSTREAM_TRUTH hoặc COMPENSATED_TO_FAILED) }
+  /api/thanhtoan/{id}/hoan-tien:
+    post:
+      summary: Hoàn tiền giao dịch và giải phóng ghế qua gRPC (Chỉ NhanVien / QuanTri)
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Hoàn tiền, hủy vé QR và trả ghế về Trong }
+        "409": { description: Giao dịch đã được hoàn tiền trước đó }
+  /api/vedientu/soat-ve:
+    post:
+      summary: Soát vé QR check-in tại rạp (Chỉ NhanVien / QuanTri)
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Kết quả kiểm tra vé (ChuaSuDung -> DaSuDung, chống quét trùng lần 2) }

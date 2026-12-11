@@ -9,13 +9,13 @@ namespace DichVuDatVe.Data
 
         public DbSet<DatVe> DatVes { get; set; }
         public DbSet<ChiTietDatVe> ChiTietDatVes { get; set; }
+        public DbSet<VeDienTu> VeDienTus { get; set; }
         public DbSet<GheSuatChieu> GheSuatChieus { get; set; }
         public DbSet<GheNgoi> GheNgois { get; set; }
         public DbSet<SuatChieu> SuatChieus { get; set; }
         public DbSet<Phim> Phims { get; set; }
         public DbSet<NguoiDung> NguoiDungs { get; set; }
         public DbSet<PhongChieu> PhongChieus { get; set; }
-        public DbSet<RapChieu> RapChieus { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -32,6 +32,12 @@ namespace DichVuDatVe.Data
                 .WithMany()
                 .HasForeignKey(ct => ct.MaGheSuatChieu)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<VeDienTu>()
+                .HasOne(v => v.ChiTietDatVe)
+                .WithOne(ct => ct.VeDienTu)
+                .HasForeignKey<VeDienTu>(v => v.MaChiTiet)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<DatVe>()
                 .HasOne(dv => dv.NguoiDung)
@@ -62,11 +68,6 @@ namespace DichVuDatVe.Data
                 .HasOne(sc => sc.PhongChieu)
                 .WithMany()
                 .HasForeignKey(sc => sc.MaPhong);
-
-            modelBuilder.Entity<PhongChieu>()
-                .HasOne(pc => pc.RapChieu)
-                .WithMany()
-                .HasForeignKey(pc => pc.MaRap);
         }
     }
 }

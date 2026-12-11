@@ -22,7 +22,15 @@ namespace DichVuQuanLyNguoiDung.Services
 
         public async Task<ThongTinNguoiDungDTO> DangKyAsync(DangKyDTO dto)
         {
-            if (await _repository.ExistsByEmailAsync(dto.Email))
+            var validationErrors = NguoiDungValidationHelper.ValidateRegistration(
+                dto.HoTen, dto.Email, dto.MatKhau, dto.SoDienThoai);
+            if (validationErrors.Count > 0)
+            {
+                throw new ArgumentException(string.Join(" ", validationErrors));
+            }
+
+            var normalizedEmail = dto.Email.Trim().ToLowerInvariant();
+            if (await _repository.ExistsByEmailAsync(normalizedEmail))
             {
                 throw new InvalidOperationException("Email này đã được sử dụng trên hệ thống.");
             }
@@ -30,9 +38,9 @@ namespace DichVuQuanLyNguoiDung.Services
             var nguoiDung = new NguoiDung
             {
                 HoTen = dto.HoTen.Trim(),
-                Email = dto.Email.Trim().ToLower(),
+                Email = normalizedEmail,
                 MatKhau = HashPassword(dto.MatKhau),
-                SoDienThoai = dto.SoDienThoai?.Trim(),
+                SoDienThoai = string.IsNullOrWhiteSpace(dto.SoDienThoai) ? null : dto.SoDienThoai.Trim(),
                 VaiTro = "KhachHang",
                 NgayTao = DateTime.Now,
                 TrangThai = true
@@ -107,6 +115,12 @@ namespace DichVuQuanLyNguoiDung.Services
 
         public async Task<bool> DoiMatKhauAsync(int id, DoiMatKhauDTO dto)
         {
+            var pwErrors = NguoiDungValidationHelper.ValidatePassword(dto.MatKhauMoi);
+            if (pwErrors.Count > 0)
+            {
+                throw new ArgumentException(string.Join(" ", pwErrors));
+            }
+
             var user = await _repository.GetByIdAsync(id);
             if (user == null) return false;
 

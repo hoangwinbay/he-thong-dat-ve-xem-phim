@@ -1,0 +1,248 @@
+@model GiaoDienQuanTri.Models.DonDatVeAdmin
+@{
+    ViewData["Title"] = $"Chi tiết Đơn đặt vé #{Model.MaDatVe}";
+    var thanhToan = ViewBag.ThanhToan as GiaoDienQuanTri.Models.ThanhToanAdmin;
+    var veDienTus = ViewBag.VeDienTus as List<GiaoDienQuanTri.Models.VeDienTuAdmin> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Danh sách đơn vé
+        </a>
+        <h3 class="fw-bold mb-0">
+            Đơn đặt vé <span class="text-pink-bold">#@Model.MaDatVe</span>
+        </h3>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.TrangThai == "ChoThanhToan")
+        {
+            <form asp-action="XacNhanThanhToan" asp-route-id="@Model.MaDatVe" method="post" class="d-inline"
+                  onsubmit="return confirm('Xác nhận đã thu tiền tại quầy cho đơn #@Model.MaDatVe và phát hành vé QR?');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="phuongThuc" value="TienMatTaiRap" />
+                <button type="submit" class="btn btn-success rounded-pill shadow-sm">
+                    <i class="bi bi-cash-coin me-1"></i>Xác nhận thu tiền tại quầy
+                </button>
+            </form>
+
+            <form asp-action="HuyDon" asp-route-id="@Model.MaDatVe" method="post" class="d-inline"
+                  onsubmit="return confirm('Hủy đơn đặt vé #@Model.MaDatVe và nhả ghế trống?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger rounded-pill">
+                    <i class="bi bi-x-circle me-1"></i>Hủy đơn &amp; Nhả ghế
+                </button>
+            </form>
+        }
+        @if (Model.TrangThai == "DaThanhToan" && veDienTus.Count < Model.DanhSachGhe.Count)
+        {
+            <form asp-action="PhatHanhVe" asp-route-id="@Model.MaDatVe" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-beta-pink rounded-pill">
+                    <i class="bi bi-qr-code me-1"></i>Phát hành vé điện tử QR
+                </button>
+            </form>
+        }
+        @if (thanhToan == null)
+        {
+            <form asp-action="Xoa" asp-route-id="@Model.MaDatVe" method="post" class="d-inline"
+                  onsubmit="return confirm('Xóa vĩnh viễn đơn #@Model.MaDatVe khỏi hệ thống?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary rounded-pill">
+                    <i class="bi bi-trash me-1"></i>Xóa đơn
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Thông tin khách hàng & suất chiếu -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-pink-bold"><i class="bi bi-info-circle-fill me-2"></i>Thông tin đơn đặt vé</span>
+                @if (Model.TrangThai == "DaThanhToan")
+                {
+                    <span class="badge bg-success rounded-pill px-3 py-2">Đã thanh toán</span>
+                }
+                else if (Model.TrangThai == "ChoThanhToan")
+                {
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Chờ thanh toán</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary rounded-pill px-3 py-2">@Model.TrangThai</span>
+                }
+            </div>
+            <div class="card-body">
+                <div class="d-flex gap-3 mb-4 pb-3 border-bottom align-items-center">
+                    @if (!string.IsNullOrEmpty(Model.PosterPhim))
+                    {
+                        <img src="@Model.PosterPhim" alt="@Model.TenPhim" class="rounded shadow-sm"
+                             style="width: 75px; height: 110px; object-fit: cover;"
+                             onerror="this.src='https://placehold.co/75x110?text=Phim';" />
+                    }
+                    <div>
+                        <h5 class="fw-bold mb-1">@Model.TenPhim</h5>
+                        <div class="small text-muted mb-1">
+                            <i class="bi bi-door-open-fill text-pink-bold me-1"></i><strong>@Model.TenPhong</strong> • Rạp Chiếu Phim CineGo
+                        </div>
+                        <div class="small fw-semibold text-dark">
+                            <i class="bi bi-clock-fill text-pink-bold me-1"></i>Suất chiếu:
+                            <span class="text-pink-bold">@Model.GioBatDau.ToString(@"hh\:mm") - @Model.GioKetThuc.ToString(@"hh\:mm")</span>
+                            | Ngày @Model.NgayChieu.ToString("dd/MM/yyyy")
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4 small">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Khách hàng đặt vé:</div>
+                        <div class="fw-bold text-dark fs-6">@Model.TenNguoiDung (ID #@Model.MaNguoiDung)</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Thời điểm tạo đơn:</div>
+                        <div class="fw-semibold text-dark">@Model.NgayDat.ToString("dd/MM/yyyy HH:mm:ss")</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Email nhận vé:</div>
+                        <div class="fw-semibold text-dark">@Model.EmailNguoiDung</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Số điện thoại:</div>
+                        <div class="fw-semibold text-dark">@(Model.SoDienThoai ?? "Chưa cập nhật")</div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-2">Chi tiết ghế đã đặt (@Model.DanhSachGhe.Count ghế)</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã chi tiết</th>
+                                <th>Vị trí ghế</th>
+                                <th>Loại ghế</th>
+                                <th class="text-end">Đơn giá</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in Model.DanhSachGhe)
+                            {
+                                <tr>
+                                    <td>#@g.MaChiTiet</td>
+                                    <td><span class="badge bg-danger px-2 py-1">@g.ViTriGhe</span></td>
+                                    <td>Ghế @g.LoaiGhe</td>
+                                    <td class="text-end fw-semibold">@g.DonGia.ToString("N0") đ</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="3" class="text-end">Tổng cộng:</th>
+                                <th class="text-end fs-5 text-pink-bold">@Model.TongTien.ToString("N0") đ</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông tin giao dịch thanh toán (Node.js DichVuThanhToan) -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold text-pink-bold"><i class="bi bi-credit-card-2-front-fill me-2"></i>Thông tin Thanh toán</span>
+            </div>
+            <div class="card-body">
+                @if (thanhToan == null)
+                {
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-hourglass-split fs-1 text-warning d-block mb-2"></i>
+                        <div class="fw-semibold text-dark">Chưa có giao dịch thanh toán</div>
+                        <p class="small mb-0">Đơn đặt vé này chưa được thanh toán trực tuyến hoặc tại quầy.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-3 bg-light rounded-3 border mb-3 small">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Mã thanh toán:</span>
+                            <strong>#@thanhToan.MaThanhToan</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Mã giao dịch:</span>
+                            <strong class="text-dark">@thanhToan.MaGiaoDich</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Phương thức:</span>
+                            <span class="badge bg-primary">@thanhToan.PhuongThuc</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Số tiền đã thu:</span>
+                            <strong class="text-pink-bold fs-6">@thanhToan.SoTien.ToString("N0") đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Thời gian thanh toán:</span>
+                            <span>@thanhToan.NgayThanhToan.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Trạng thái giao dịch:</span>
+                            <span class="badge @(thanhToan.TrangThai == "ThanhCong" ? "bg-success" : "bg-secondary")">@thanhToan.TrangThai</span>
+                        </div>
+                    </div>
+                }
+
+                <h6 class="fw-bold mt-4 mb-2"><i class="bi bi-qr-code me-1 text-pink-bold"></i>Thẻ Vé Điện Tử QR (@veDienTus.Count vé)</h6>
+                @if (!veDienTus.Any())
+                {
+                    <div class="alert alert-light border small text-muted mb-0">
+                        Chưa có vé điện tử nào được phát hành cho đơn này.
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-2">
+                        @foreach (var ve in veDienTus)
+                        {
+                            var qrImg = $"https://api.qrserver.com/v1/create-qr-code/?size=90x90&data={Uri.EscapeDataString(ve.MaQR)}";
+                            <div class="p-2 border rounded-3 d-flex align-items-center justify-content-between gap-2 bg-white">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="@qrImg" alt="QR" style="width: 58px; height: 58px;" class="border rounded p-1" />
+                                    <div class="small">
+                                        <div class="fw-bold text-dark">Ghế <span class="badge bg-danger">@ve.ViTriGhe</span> • Vé #@ve.MaVe</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">@ve.MaQR</div>
+                                        @if (ve.TrangThai == "ChuaSuDung")
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Chưa soát vé</span>
+                                        }
+                                        else if (ve.TrangThai == "DaSuDung")
+                                        {
+                                            <span class="badge bg-secondary">Đã check-in (@ve.NgaySuDung?.ToString("HH:mm dd/MM"))</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">@ve.TrangThai</span>
+                                        }
+                                    </div>
+                                </div>
+                                @if (ve.TrangThai == "ChuaSuDung")
+                                {
+                                    <form asp-action="SoatVe" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maQR" value="@ve.MaQR" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Check-in soát vé ngay">
+                                            <i class="bi bi-check2-circle"></i> Soát vé
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

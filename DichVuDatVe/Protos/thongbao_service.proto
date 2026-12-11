@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package cinego.thongbao;
+
+option csharp_namespace = "CineGo.Grpc.ThongBao";
+
+// Hợp đồng gRPC Liên dịch vụ (East-West Service-to-Service) do DichVuThongBao (Node.js - Port 6089) cung cấp.
+// Được gọi trực tiếp qua gRPC bởi DichVuThanhToan (Node.js - Port 6087) ngay sau khi thanh toán & phát hành vé QR hoàn tất.
+service ThongBaoGrpc {
+  rpc GuiThongBaoNoiBo (GuiThongBaoRequest) returns (GuiThongBaoReply);
+}
+
+message GuiThongBaoRequest {
+  int32 ma_nguoi_dung = 1;
+  string tieu_de = 2;
+  string noi_dung = 3;
+  string correlation_id = 4;
+}
+
+message GuiThongBaoReply {
+  bool thanh_cong = 1;
+  int32 ma_thong_bao = 2;
+  string thong_bao = 3;
+}

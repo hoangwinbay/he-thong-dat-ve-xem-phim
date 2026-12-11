@@ -2,16 +2,18 @@
 @{
     ViewData["Title"] = "Lịch chiếu & Chọn suất chiếu - CineGo";
     var phims = ViewBag.Phims as List<GiaoDienKhachHang.Models.Phim> ?? new List<GiaoDienKhachHang.Models.Phim>();
-    var raps = ViewBag.Raps as List<GiaoDienKhachHang.Models.RapChieu> ?? new List<GiaoDienKhachHang.Models.RapChieu>();
+    var phongs = ViewBag.PhongChieus as List<GiaoDienKhachHang.Models.PhongChieu> ?? new List<GiaoDienKhachHang.Models.PhongChieu>();
     int? selectedPhim = ViewBag.SelectedPhim as int?;
-    int? selectedRap = ViewBag.SelectedRap as int?;
+    int? selectedPhong = ViewBag.SelectedPhong as int?;
     DateTime selectedNgay = ViewBag.SelectedNgay is DateTime dt ? dt : DateTime.Today;
 
-    var groupedByPhim = Model.GroupBy(s => s.Phim).Where(g => g.Key != null);
+    var groupedByPhim = Model
+        .Where(s => s.Phim != null)
+        .GroupBy(s => s.MaPhim)
+        .ToList();
 }
 
 <div class="container mt-4 mb-5">
-    <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a asp-controller="TrangChu" asp-action="Index">Trang chủ</a></li>
@@ -19,14 +21,16 @@
         </ol>
     </nav>
 
-    <!-- Filter Card (Beta Cinemas Style) -->
     <div class="p-4 bg-white rounded-3 border shadow-sm mb-4">
-        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-            <i class="bi bi-funnel-fill text-pink-bold fs-5"></i>
-            <h5 class="fw-bold text-dark mb-0 text-uppercase">Bộ Lọc Lịch Chiếu</h5>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-funnel-fill text-pink-bold fs-5"></i>
+                <h5 class="fw-bold text-dark mb-0 text-uppercase">Lịch Chiếu Tại @GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</h5>
+            </div>
+            <span class="small text-muted"><i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@GiaoDienKhachHang.Models.ThongTinRapCineGo.DiaChi</span>
         </div>
         <form method="get" asp-action="ChonSuatChieu" class="row g-3 align-items-center">
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-film me-1 text-pink-bold"></i>Chọn phim</label>
                 <select name="maPhim" class="form-select form-select-sm border" onchange="this.form.submit()">
                     <option value="">-- Tất cả phim đang chiếu --</option>
@@ -36,7 +40,17 @@
                     }
                 </select>
             </div>
-            <div class="col-md-5">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-door-open me-1 text-pink-bold"></i>Phòng chiếu</label>
+                <select name="maPhong" class="form-select form-select-sm border" onchange="this.form.submit()">
+                    <option value="">-- Tất cả 5 phòng chiếu --</option>
+                    @foreach (var pc in phongs)
+                    {
+                        <option value="@pc.MaPhong" selected="@(selectedPhong == pc.MaPhong)">@pc.TenPhong</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-calendar-event me-1 text-pink-bold"></i>Ngày chiếu</label>
                 <input type="date" name="ngayChieu" class="form-control form-control-sm border"
                        value="@selectedNgay.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
@@ -49,13 +63,12 @@
         </form>
     </div>
 
-    <!-- Quick Date Tabs (Beta Cinemas Style with Deep Pink active) -->
     <div class="d-flex gap-2 overflow-auto pb-3 mb-4">
         @for (int i = 0; i < 7; i++)
         {
             var date = DateTime.Today.AddDays(i);
             var isSelected = date.Date == selectedNgay.Date;
-            <a asp-action="ChonSuatChieu" asp-route-maPhim="@selectedPhim" asp-route-maRap="@selectedRap" asp-route-ngayChieu="@date.ToString("yyyy-MM-dd")"
+            <a asp-action="ChonSuatChieu" asp-route-maPhim="@selectedPhim" asp-route-maPhong="@selectedPhong" asp-route-ngayChieu="@date.ToString("yyyy-MM-dd")"
                class="@(isSelected ? "btn-beta-pink shadow-sm" : "btn-beta-outline") text-nowrap px-3 py-2 text-center rounded-3" style="min-width: 105px;">
                 <div class="small fw-semibold">@date.ToString("ddd", new System.Globalization.CultureInfo("vi-VN"))</div>
                 <div class="fs-6 fw-bold">@date.ToString("dd/MM")</div>
@@ -63,21 +76,20 @@
         }
     </div>
 
-    <!-- Danh sách suất chiếu theo phim -->
     @if (!groupedByPhim.Any())
     {
         <div class="p-5 bg-white border rounded-3 text-center shadow-sm">
             <i class="bi bi-calendar-x fs-1 text-pink-bold mb-2 d-block"></i>
             <h5 class="fw-bold text-dark text-uppercase">Không có suất chiếu phù hợp</h5>
-            <p class="text-muted small">Vui lòng chọn ngày khác hoặc thay đổi bộ lọc phim / rạp chiếu.</p>
-            <a asp-action="ChonSuatChieu" class="btn-beta-pink btn-beta-sm mt-2">Xem tất cả lịch chiếu</a>
+            <p class="text-muted small">Vui lòng chọn ngày khác hoặc đặt lại bộ lọc phim / phòng chiếu.</p>
+            <a asp-action="ChonSuatChieu" class="btn-beta-pink btn-beta-sm mt-2">Xem lịch chiếu hôm nay</a>
         </div>
     }
     else
     {
         @foreach (var phimGroup in groupedByPhim)
         {
-            var phim = phimGroup.Key!;
+            var phim = phimGroup.First().Phim!;
             <div class="p-4 bg-white rounded-3 border shadow-sm mb-4">
                 <div class="row g-4 align-items-center">
                     <div class="col-md-2 col-sm-3 text-center">
@@ -105,38 +117,24 @@
                         <div class="small text-muted mb-3">
                             <i class="bi bi-clock me-1 text-pink-bold"></i>@phim.ThoiLuong phút
                             <span class="mx-2">•</span>
-                            <i class="bi bi-film me-1 text-pink-bold"></i>Chuẩn Laser 2D / Dolby Atmos
+                            <i class="bi bi-geo-alt-fill me-1 text-pink-bold"></i>@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap
                         </div>
 
-                        @{
-                            var rapsInPhim = phimGroup.GroupBy(s => s.PhongChieu?.RapChieu).Where(r => r.Key != null);
-                        }
-
-                        @foreach (var rapGroup in rapsInPhim)
-                        {
-                            var rap = rapGroup.Key!;
-                            <div class="bg-light p-3 rounded-3 mb-3 border">
-                                <div class="fw-bold text-dark small mb-2 d-flex align-items-center justify-content-between flex-wrap">
-                                    <span>
-                                        <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@rap.TenRap
-                                        <span class="text-muted fw-normal ms-2">(@rap.DiaChi)</span>
-                                    </span>
-                                </div>
-                                <div class="d-flex flex-wrap gap-2">
-                                    @foreach (var sc in rapGroup.OrderBy(s => s.GioBatDau))
-                                    {
-                                        <a asp-action="ChonGhe" asp-route-id="@sc.MaSuatChieu"
-                                           class="btn btn-outline-danger btn-sm text-center px-3 py-2 text-decoration-none bg-white rounded-3 shadow-sm border"
-                                           title="Chọn ghế cho suất chiếu này">
-                                            <div class="fw-bold text-pink-bold fs-6">@sc.GioBatDau.ToString(@"hh\:mm")</div>
-                                            <div class="small text-muted" style="font-size:0.75rem;">
-                                                @sc.PhongChieu?.TenPhong • @sc.GiaVe.ToString("N0") đ
-                                            </div>
-                                        </a>
-                                    }
-                                </div>
+                        <div class="bg-light p-3 rounded-3 border">
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var sc in phimGroup.OrderBy(s => s.NgayChieu).ThenBy(s => s.GioBatDau))
+                                {
+                                    <a asp-action="ChonGhe" asp-route-id="@sc.MaSuatChieu"
+                                       class="btn btn-outline-danger btn-sm text-center px-3 py-2 text-decoration-none bg-white rounded-3 shadow-sm border"
+                                       title="Chọn ghế cho suất chiếu này">
+                                        <div class="fw-bold text-pink-bold fs-6">@sc.GioBatDau.ToString(@"hh\:mm")</div>
+                                        <div class="small text-muted" style="font-size:0.75rem;">
+                                            @sc.PhongChieu?.TenPhong • @sc.GiaVe.ToString("N0") đ
+                                        </div>
+                                    </a>
+                                }
                             </div>
-                        }
+                        </div>
                     </div>
                 </div>
             </div>

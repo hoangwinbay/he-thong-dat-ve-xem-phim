@@ -1,9 +1,11 @@
 using CongKetNoiAPI.Middlewares;
 using CongKetNoiAPI.Services;
 
+// Cho phép gRPC Client gọi HTTP/2 không mã hóa TLS (h2c) trong mạng nội bộ / Docker
+AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Cấu hình Controllers
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -11,22 +13,14 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.WriteIndented = true;
     });
 
-// Cấu hình HttpClients phục vụ Gateway Ping & Chuyển tiếp Request
-builder.Services.AddHttpClient("GatewayPingClient", client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(3);
-});
-
-builder.Services.AddHttpClient("GatewayForwardClient", client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(20);
-});
-
-// Đăng ký dịch vụ Gateway và Gom nhóm API (Aggregator)
+// Đăng ký Pool kênh gRPC HTTP/2, JWT Validator, Idempotency Store, Trace Log Store và Aggregator
+builder.Services.AddSingleton<IGrpcChannelPool, GrpcChannelPool>();
 builder.Services.AddSingleton<IGatewayService, GatewayService>();
+builder.Services.AddSingleton<JwtValidator>();
+builder.Services.AddSingleton<IdempotencyStore>();
+builder.Services.AddSingleton<TraceLogStore>();
 builder.Services.AddScoped<IGatewayAggregatorService, GatewayAggregatorService>();
 
-// Cấu hình CORS mở rộng cho các ứng dụng Front-End và Quản trị
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAllOrigins", policy =>
@@ -39,19 +33,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Cấu hình pipeline HTTP
 app.UseCors("AllowAllOrigins");
-
-// Middleware ghi log các lượt gọi API qua Gateway
 app.UseMiddleware<GatewayLoggingMiddleware>();
-
-// Phục vụ giao diện điều khiển Console trực quan tại wwwroot/index.html
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
 app.UseRouting();
-
+app.MapGet("/docs", () => Results.Redirect("/docs.html"));
 app.MapControllers();
 
 app.Run();
-

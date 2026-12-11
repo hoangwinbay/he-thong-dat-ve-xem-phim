@@ -4,7 +4,6 @@
     var suat = Model.SuatChieu;
     var phim = suat?.Phim;
     var phong = suat?.PhongChieu;
-    var rap = phong?.RapChieu;
     var ghes = Model.ChiTietDatVes.Select(ct => ct.GheSuatChieu?.GheNgoi).Where(g => g != null).ToList();
 }
 
@@ -45,7 +44,7 @@
                             <div>
                                 <h6 class="fw-bold text-dark mb-1 text-uppercase">@phim?.TenPhim</h6>
                                 <div class="badge bg-danger mb-2">@phim?.DoTuoi</div>
-                                <div class="small text-muted mb-1"><i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@rap?.TenRap</div>
+                                <div class="small text-muted mb-1"><i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</div>
                                 <div class="small text-muted"><i class="bi bi-door-open-fill text-primary me-1"></i>@phong?.TenPhong</div>
                             </div>
                         </div>

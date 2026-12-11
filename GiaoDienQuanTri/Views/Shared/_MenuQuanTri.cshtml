@@ -1,6 +1,11 @@
+@using Microsoft.AspNetCore.Http
+@using GiaoDienQuanTri.Filters
+@inject IHttpContextAccessor HttpContextAccessor
 @{
     var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var vaiTro = HttpContextAccessor.HttpContext?.Session.GetString("Admin_VaiTro");
+    bool isSuperAdmin = AdminRoleAuthFilter.IsSuperAdminRole(vaiTro);
 }
 
 <div class="admin-sidebar">
@@ -13,10 +18,20 @@
         <i class="bi bi-speedometer2"></i><span>Tổng quan</span>
     </a>
 
+    <div class="admin-sidebar-group">Đặt vé &amp; Soát vé</div>
+    <a asp-controller="QuanLyDatVe" asp-action="Index"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyDatVe" && currentAction != "SoatVe" ? "active" : "")">
+        <i class="bi bi-ticket-perforated-fill"></i><span>Quản lý đặt vé</span>
+    </a>
+    <a asp-controller="QuanLyDatVe" asp-action="SoatVe"
+       class="admin-sidebar-link @(currentCtrl == "QuanLyDatVe" && currentAction == "SoatVe" ? "active" : "")">
+        <i class="bi bi-qr-code-scan"></i><span>Soát vé QR</span>
+    </a>
+
     <div class="admin-sidebar-group">Phim</div>
     <a asp-controller="QuanLyPhim" asp-action="Index"
        class="admin-sidebar-link @(currentCtrl == "QuanLyPhim" && currentAction == "Index" ? "active" : "")">
-        <i class="bi bi-collection-play-fill"></i><span>Danh sách</span>
+        <i class="bi bi-collection-play-fill"></i><span>Danh sách phim</span>
     </a>
     <a asp-controller="QuanLyPhim" asp-action="Them"
        class="admin-sidebar-link @(currentCtrl == "QuanLyPhim" && currentAction == "Them" ? "active" : "")">
@@ -27,15 +42,18 @@
         <i class="bi bi-tags-fill"></i><span>Thể loại</span>
     </a>
 
-    <div class="admin-sidebar-group">Người dùng</div>
-    <a asp-controller="QuanLyNguoiDung" asp-action="Index"
-       class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Index" ? "active" : "")">
-        <i class="bi bi-people-fill"></i><span>Danh sách</span>
-    </a>
-    <a asp-controller="QuanLyNguoiDung" asp-action="Them"
-       class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Them" ? "active" : "")">
-        <i class="bi bi-person-plus-fill"></i><span>Thêm mới</span>
-    </a>
+    @if (isSuperAdmin)
+    {
+        <div class="admin-sidebar-group">Người dùng</div>
+        <a asp-controller="QuanLyNguoiDung" asp-action="Index"
+           class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Index" ? "active" : "")">
+            <i class="bi bi-people-fill"></i><span>Danh sách</span>
+        </a>
+        <a asp-controller="QuanLyNguoiDung" asp-action="Them"
+           class="admin-sidebar-link @(currentCtrl == "QuanLyNguoiDung" && currentAction == "Them" ? "active" : "")">
+            <i class="bi bi-person-plus-fill"></i><span>Thêm mới</span>
+        </a>
+    }
 
     <div class="admin-sidebar-group">Khách hàng</div>
     <a href="http://localhost:5254" target="_blank" class="admin-sidebar-link fw-semibold">

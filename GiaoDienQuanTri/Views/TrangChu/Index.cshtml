@@ -2,6 +2,8 @@
     ViewData["Title"] = "Tổng quan";
     var recentMovies = ViewBag.RecentMovies as List<GiaoDienQuanTri.Models.Phim>;
     var recentUsers = ViewBag.RecentUsers as List<GiaoDienQuanTri.Models.NguoiDung>;
+    var recentBookings = ViewBag.RecentBookings as List<GiaoDienQuanTri.Models.DonDatVeAdmin>;
+    decimal totalRevenue = ViewBag.TotalRevenue is decimal rev ? rev : 0m;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -63,16 +65,19 @@
             <div>
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <div class="text-uppercase small text-muted fw-bold mb-1">Thể loại</div>
-                        <h2 class="fw-bold mb-0" style="color: #222222;">@ViewBag.TotalGenres</h2>
+                        <div class="text-uppercase small text-muted fw-bold mb-1">Đơn đặt vé</div>
+                        <h2 class="fw-bold mb-0 text-pink-bold">@(ViewBag.TotalBookings ?? 0)</h2>
                     </div>
                     <div class="kpi-icon-circle kpi-icon-pink">
-                        <i class="bi bi-tags-fill"></i>
+                        <i class="bi bi-ticket-perforated-fill"></i>
                     </div>
                 </div>
+                <div class="small mt-3 pt-2 border-top text-muted">
+                    Đã thu: <strong class="text-success">@totalRevenue.ToString("N0") đ</strong> • Chờ: <strong>@(ViewBag.PendingBookings ?? 0)</strong>
+                </div>
             </div>
-            <a asp-controller="QuanLyTheLoai" asp-action="Index" class="text-pink-bold small mt-3 d-inline-block fw-semibold">
-                Xem <i class="bi bi-arrow-right"></i>
+            <a asp-controller="QuanLyDatVe" asp-action="Index" class="text-pink-bold small mt-2 d-inline-block fw-semibold">
+                Quản lý đặt vé <i class="bi bi-arrow-right"></i>
             </a>
         </div>
     </div>
@@ -84,11 +89,11 @@
                     <i class="bi bi-lightning-charge-fill me-1"></i>Tạo nhanh
                 </div>
                 <div class="d-grid gap-2">
-                    <a asp-controller="QuanLyPhim" asp-action="Them" class="btn btn-beta-pink btn-sm rounded-pill text-start px-3">
-                        <i class="bi bi-plus-circle me-1"></i>Thêm phim
+                    <a asp-controller="QuanLyDatVe" asp-action="SoatVe" class="btn btn-beta-pink btn-sm rounded-pill text-start px-3">
+                        <i class="bi bi-qr-code-scan me-1"></i>Soát vé QR
                     </a>
-                    <a asp-controller="QuanLyNguoiDung" asp-action="Them" class="btn btn-beta-outline btn-sm rounded-pill text-start px-3">
-                        <i class="bi bi-person-plus me-1"></i>Thêm người dùng
+                    <a asp-controller="QuanLyPhim" asp-action="Them" class="btn btn-beta-outline btn-sm rounded-pill text-start px-3">
+                        <i class="bi bi-plus-circle me-1"></i>Thêm phim
                     </a>
                 </div>
             </div>

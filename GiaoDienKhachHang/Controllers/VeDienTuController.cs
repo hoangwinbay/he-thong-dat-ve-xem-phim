@@ -12,13 +12,19 @@ namespace GiaoDienKhachHang.Controllers
             _gateway = gateway;
         }
 
-        // GET: /VeDienTu/DonDatVe?maDatVe=1
         public async Task<IActionResult> DonDatVe(int maDatVe)
         {
-            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
-            if (datVe == null)
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
             {
-                TempData["Error"] = "Không tìm thấy thông tin đơn đặt vé.";
+                TempData["Error"] = "Vui lòng đăng nhập để xem vé điện tử của bạn!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(DonDatVe), "VeDienTu", new { maDatVe }) });
+            }
+
+            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
+            if (datVe == null || datVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Bạn chỉ được phép xem thông tin vé điện tử thuộc tài khoản của chính mình.";
                 return RedirectToAction("Index", "LichSuDatVe");
             }
 
@@ -41,13 +47,27 @@ namespace GiaoDienKhachHang.Controllers
             return View(datVe);
         }
 
-        // GET: /VeDienTu/ChiTiet/5
         public async Task<IActionResult> ChiTiet(int id)
         {
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để xem thẻ vé điện tử của bạn!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(ChiTiet), "VeDienTu", new { id }) });
+            }
+
             var ve = await _gateway.GetVeByIdAsync(id);
-            if (ve == null)
+            if (ve == null || ve.ChiTietDatVe == null)
             {
                 TempData["Error"] = "Không tìm thấy vé điện tử.";
+                return RedirectToAction("Index", "LichSuDatVe");
+            }
+
+            // Kiểm tra chủ sở hữu đơn đặt vé của thẻ vé điện tử này
+            var datVe = await _gateway.GetDatVeByIdAsync(ve.ChiTietDatVe.MaDatVe);
+            if (datVe == null || datVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Bạn chỉ được phép xem thẻ vé điện tử của chính mình, không được xem vé của người khác.";
                 return RedirectToAction("Index", "LichSuDatVe");
             }
 

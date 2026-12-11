@@ -8,6 +8,10 @@
         <i class="bi bi-person-plus-fill me-2"></i> Thêm Người Dùng Mới
     </div>
     <div class="card-body p-4">
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var rootErrors) && rootErrors.Errors.Count > 0)
+        {
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+        }
         <form asp-action="Them" method="post">
             <div class="mb-3">
                 <label asp-for="HoTen" class="form-label fw-bold">Họ và Tên *</label>
@@ -17,13 +21,15 @@
 
             <div class="mb-3">
                 <label asp-for="Email" class="form-label fw-bold">Email *</label>
-                <input asp-for="Email" type="email" class="form-control" placeholder="example@gmail.com" required />
+                <input asp-for="Email" type="email" class="form-control" placeholder="example@gmail.com" maxlength="150" required />
+                <div class="form-text small">Định dạng hợp lệ: tennguoidung@domain.com (không chứa khoảng trắng).</div>
                 <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="MatKhau" class="form-label fw-bold">Mật Khẩu *</label>
-                <input asp-for="MatKhau" type="password" class="form-control" placeholder="Tối thiểu 6 ký tự" required />
+                <input asp-for="MatKhau" type="password" class="form-control" placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt" maxlength="100" required />
+                <div class="form-text small">Từ 8-100 ký tự, phải có chữ thường (a-z), chữ hoa (A-Z), số (0-9) và ký tự đặc biệt (!@@#$%^&*...), không khoảng trắng.</div>
                 <span asp-validation-for="MatKhau" class="text-danger small"></span>
             </div>
 

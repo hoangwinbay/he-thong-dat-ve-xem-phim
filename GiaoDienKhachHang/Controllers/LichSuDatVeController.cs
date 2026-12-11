@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using GiaoDienKhachHang.Models;
 using GiaoDienKhachHang.Services;
 
 namespace GiaoDienKhachHang.Controllers
@@ -13,39 +12,40 @@ namespace GiaoDienKhachHang.Controllers
             _gateway = gateway;
         }
 
-        public async Task<IActionResult> Index(string? emailTraCuu)
+        public async Task<IActionResult> Index()
         {
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            List<DatVe> donDatVes;
-
-            if (maNguoiDung.HasValue)
+            if (!maNguoiDung.HasValue)
             {
-                donDatVes = await _gateway.GetDatVesByNguoiDungAsync(maNguoiDung.Value);
-            }
-            else if (!string.IsNullOrWhiteSpace(emailTraCuu))
-            {
-                var all = await _gateway.GetDatVesAsync();
-                donDatVes = all
-                    .Where(dv => dv.NguoiDung != null && dv.NguoiDung.Email.Equals(emailTraCuu.Trim(), StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                ViewBag.EmailTraCuu = emailTraCuu;
-            }
-            else
-            {
-                donDatVes = (await _gateway.GetDatVesAsync()).Take(10).ToList();
+                TempData["Error"] = "Vui lòng đăng nhập để xem lịch sử các vé đã đặt của bạn!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(Index), "LichSuDatVe") });
             }
 
-            return View(donDatVes.OrderByDescending(dv => dv.NgayDat).ToList());
+            var donDatVes = await _gateway.GetDatVesByNguoiDungAsync(maNguoiDung.Value);
+            // Lọc kép theo MaNguoiDung trong phiên đăng nhập để đảm bảo tuyệt đối chỉ thấy vé của chính mình
+            var ownOrders = donDatVes
+                .Where(dv => dv.MaNguoiDung == maNguoiDung.Value)
+                .OrderByDescending(dv => dv.NgayDat)
+                .ToList();
+
+            return View(ownOrders);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> HuyDon(int id)
         {
-            var datVe = await _gateway.GetDatVeByIdAsync(id);
-            if (datVe == null)
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
             {
-                TempData["Error"] = "Không tìm thấy đơn đặt vé cần hủy.";
+                TempData["Error"] = "Vui lòng đăng nhập để quản lý đơn đặt vé!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(Index), "LichSuDatVe") });
+            }
+
+            var datVe = await _gateway.GetDatVeByIdAsync(id);
+            if (datVe == null || datVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Không tìm thấy đơn đặt vé hoặc bạn không có quyền thao tác trên vé của người khác.";
                 return RedirectToAction(nameof(Index));
             }
 

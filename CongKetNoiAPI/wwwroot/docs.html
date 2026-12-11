@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineGo API Documentation — OpenAPI 3.0.3 & gRPC Protobuf Contracts</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { background: #1e3a8a; color: #fff; padding: 20px 32px; }
+    header h1 { margin: 0 0 6px 0; font-size: 22px; }
+    header p { margin: 0; opacity: 0.9; font-size: 14px; }
+    main { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+    .get { background: #dbeafe; color: #1d4ed8; }
+    .post { background: #dcfce7; color: #15803d; }
+    .put { background: #fef3c7; color: #b45309; }
+    .del { background: #fee2e2; color: #b91c1c; }
+    code, pre { background: #0f172a; color: #f8fafc; border-radius: 6px; padding: 2px 6px; font-family: Consolas, monospace; font-size: 13px; }
+    pre { padding: 14px; overflow-x: auto; line-height: 1.45; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: #1e3a8a; color: #fff; }
+    .links a { display: inline-block; margin-right: 12px; padding: 8px 14px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CINEGO POLYGLOT SOA — TÀI LIỆU HỢP ĐỒNG API (OPENAPI 3.0.3 & gRPC PROTOBUF)</h1>
+    <p>Cổng kết nối CongKetNoiAPI (:5005) • Giao tiếp gRPC HTTP/2 đa ngôn ngữ (C# .NET 8 • Python FastAPI • Node.js Express)</p>
+  </header>
+  <main>
+    <div class="card links">
+      <a href="/api/gateway/openapi.yaml" target="_blank">Tải OpenAPI 3.0.3 Spec (YAML)</a>
+      <a href="/api/gateway/health" target="_blank">Kiểm tra Health 6 Dịch vụ gRPC</a>
+      <a href="/api/gateway/traces" target="_blank">Xem Nhật ký Phân tán (Traces)</a>
+    </div>
+
+    <div class="card">
+      <h2>1. Cơ chế Xác thực, Truy vết & Chống lỗi trùng lặp</h2>
+      <ul>
+        <li><code>Authorization: Bearer &lt;JWT&gt;</code> — Bắt buộc cho mọi API bảo vệ; Gateway kiểm chứng chữ ký HMAC-SHA256, vai trò RBAC (<code>KhachHang</code>, <code>NhanVien</code>, <code>QuanTri</code>) và quyền sở hữu dữ liệu (chống IDOR).</li>
+        <li><code>X-Correlation-Id</code> — Gắn mã truy vết xuyên từ Gateway qua gRPC tới C#, Python, Node.js và lưu trong nhật ký <code>/api/gateway/traces/{cid}</code>.</li>
+        <li><code>X-Idempotency-Key</code> — Chống xử lý trùng đơn vé và giao dịch thanh toán khi retry trong 15 phút (trả header <code>X-Idempotency-Replayed: true</code>).</li>
+        <li><code>Phân biệt lỗi rõ ràng</code> — Lỗi nghiệp vụ trả <code>4xx</code> (<code>errorType: "BusinessError"</code>, <code>retryable: false</code>); lỗi kết nối/timeout trả <code>503/504</code> (<code>errorType: "ConnectionError"/"TimeoutError"</code>, <code>retryable: true</code>).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>2. Bảng Hợp đồng gRPC (.proto) Liên dịch vụ (C# ↔ Python ↔ Node.js)</h2>
+      <table>
+        <thead>
+          <tr><th>Tệp .proto</th><th>Service gRPC</th><th>Hàm RPC & Kiểu dữ liệu</th><th>Bên gọi & Bên cung cấp</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>cinego_gateway.proto</code></td><td><code>CineGoServiceNode</code></td><td><code>CheckHealth</code>, <code>InvokeOperation</code> (method, path, query_string, json_body, correlation_id, idempotency_key)</td><td>Gateway (:5005) ➔ 6 Services (:6244, :6081, :6053, :6086, :6087, :6089)</td></tr>
+          <tr><td><code>suatchieu_service.proto</code></td><td><code>SuatChieuGrpc</code></td><td><code>KiemTraVaGiuGhe</code>, <code>CapNhatTrangThaiGhe</code>, <code>LayTomTatSuatChieu</code></td><td>C# DichVuDatVe (:6086) ➔ Python DichVuQuanLySuatChieu (:6053)</td></tr>
+          <tr><td><code>datve_service.proto</code></td><td><code>DatVeGrpc</code></td><td><code>LayDonChoThanhToan</code>, <code>XacNhanThanhToanVaPhatHanhVe</code>, <code>HuyDonKhiHoanTien</code></td><td>Node.js DichVuThanhToan (:6087) &amp; Gateway ➔ C# DichVuDatVe (:6086)</td></tr>
+          <tr><td><code>thongbao_service.proto</code></td><td><code>ThongBaoGrpc</code></td><td><code>GuiThongBaoNoiBo</code> (ma_nguoi_dung, tieu_de, noi_dung, correlation_id)</td><td>Node.js DichVuThanhToan (:6087) ➔ Node.js DichVuThongBao (:6089)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>3. Các tuyến REST API Biên chính thức (tải từ OpenAPI 3.0.3)</h2>
+      <table>
+        <thead><tr><th>Method</th><th>Đường dẫn Gateway</th><th>Quyền yêu cầu</th><th>Mô tả & Mã lỗi chuẩn</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/nguoidung/dang-nhap</code></td><td>Công khai</td><td>Xác thực PBKDF2-SHA256, cấp JWT Token. Lỗi: <code>401 AuthenticationError</code>.</td></tr>
+          <tr><td><span class="badge get">GET</span></td><td><code>/api/phim</code>, <code>/api/suatchieu</code>, <code>/api/ghe/suat-chieu/{id}</code></td><td>Công khai</td><td>Tra cứu phim, lịch chiếu, sơ đồ ghế (tự nhả ghế quá hạn 10p).</td></tr>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/datve</code></td><td>JWT (Chính chủ)</td><td>Gọi gRPC Python giữ ghế 10p, tạo đơn <code>ChoThanhToan</code>. Lỗi: <code>400/409 BusinessError</code>, <code>403 AuthorizationError</code>.</td></tr>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/thanhtoan/tao-giao-dich</code></td><td>JWT (Chủ đơn) + Idempotency</td><td>Ghi biên lai + gọi chuỗi gRPC sang C# xuất vé QR + Python chốt ghế + Node.js gửi thông báo.</td></tr>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/datve/{id}/huy</code></td><td>JWT (Chủ đơn/Staff)</td><td>Chuyển <code>ChoThanhToan/DaThanhToan ➔ DaHuy</code> &amp; gọi gRPC nhả ghế về <code>Trong</code>.</td></tr>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/thanhtoan/{id}/hoan-tien</code></td><td>JWT (<code>NhanVien</code> / <code>QuanTri</code>)</td><td>Hoàn tiền giao dịch, hủy đơn &amp; giải phóng ghế qua gRPC. Lỗi: <code>409</code> nếu đã hoàn tiền.</td></tr>
+          <tr><td><span class="badge post">POST</span></td><td><code>/api/vedientu/soat-ve</code></td><td>JWT (<code>NhanVien</code> / <code>QuanTri</code>)</td><td>Soát vé QR check-in (<code>ChuaSuDung ➔ DaSuDung</code>), chặn quét trùng lần 2.</td></tr>
+          <tr><td><span class="badge get">GET</span></td><td><code>/api/nguoidung</code></td><td>JWT (<code>QuanTri</code>)</td><td>Liệt kê tài khoản toàn hệ thống (chặn <code>KhachHang</code> và <code>NhanVien</code> với <code>403</code>).</td></tr>
+        </tbody>
+      </table>
+      <h3>Đặc tả OpenAPI YAML trực tiếp:</h3>
+      <pre id="yamlPreview">Đang tải /api/gateway/openapi.yaml...</pre>
+    </div>
+  </main>
+  <script>
+    fetch('/api/gateway/openapi.yaml')
+      .then(r => r.ok ? r.text() : 'Không thể tải tệp OpenAPI YAML')
+      .then(t => { document.getElementById('yamlPreview').textContent = t; });
+  </script>
+</body>
+</html>

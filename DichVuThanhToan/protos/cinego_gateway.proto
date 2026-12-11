@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package cinego.gateway;
+
+option csharp_namespace = "CineGo.Grpc.Gateway";
+
+// Hợp đồng gRPC chuẩn hóa cho giao tiếp Bắc-Nam giữa CongKetNoiAPI (API Gateway)
+// và toàn bộ 06 dịch vụ nghiệp vụ đa ngôn ngữ (C# .NET 8, Python FastAPI/gRPC, Node.js gRPC).
+service CineGoServiceNode {
+  // Thăm dò sức khỏe dịch vụ qua HTTP/2 gRPC
+  rpc CheckHealth (HealthCheckRequest) returns (HealthCheckReply);
+
+  // Thực thi phép toán nghiệp vụ đóng gói qua khung nhị phân Protocol Buffers trên HTTP/2
+  rpc InvokeOperation (GrpcOperationRequest) returns (GrpcOperationReply);
+}
+
+message HealthCheckRequest {
+  string caller = 1;
+}
+
+message HealthCheckReply {
+  string service_name = 1;
+  string language = 2;
+  string protocol = 3;
+  int32 grpc_port = 4;
+  string status = 5;
+  string timestamp = 6;
+}
+
+message GrpcOperationRequest {
+  string method = 1;
+  string path = 2;
+  string query_string = 3;
+  string json_body = 4;
+  map<string, string> headers = 5;
+  string correlation_id = 6;
+  string idempotency_key = 7;
+}
+
+message GrpcOperationReply {
+  int32 status_code = 1;
+  string json_body = 2;
+  string content_type = 3;
+  string error_message = 4;
+  string error_type = 5;
+  string correlation_id = 6;
+}

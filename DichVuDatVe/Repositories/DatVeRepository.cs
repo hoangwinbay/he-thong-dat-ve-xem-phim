@@ -13,60 +13,55 @@ namespace DichVuDatVe.Repositories
             _context = context;
         }
 
-        public async Task<DatVe?> GetByIdAsync(int id)
-        {
-            return await _context.DatVes
+        private IQueryable<DatVe> BaseDatVeQuery() =>
+            _context.DatVes
                 .Include(dv => dv.NguoiDung)
                 .Include(dv => dv.SuatChieu)
                     .ThenInclude(sc => sc!.Phim)
                 .Include(dv => dv.SuatChieu)
                     .ThenInclude(sc => sc!.PhongChieu)
-                        .ThenInclude(pc => pc!.RapChieu)
                 .Include(dv => dv.ChiTietDatVes)
                     .ThenInclude(ct => ct.GheSuatChieu)
-                        .ThenInclude(gsc => gsc!.GheNgoi)
-                .FirstOrDefaultAsync(dv => dv.MaDatVe == id);
+                        .ThenInclude(gsc => gsc!.GheNgoi);
+
+        private IQueryable<VeDienTu> BaseVeQuery() =>
+            _context.VeDienTus
+                .Include(v => v.ChiTietDatVe)
+                    .ThenInclude(ct => ct!.DatVe)
+                        .ThenInclude(dv => dv!.NguoiDung)
+                .Include(v => v.ChiTietDatVe)
+                    .ThenInclude(ct => ct!.DatVe)
+                        .ThenInclude(dv => dv!.SuatChieu)
+                            .ThenInclude(sc => sc!.Phim)
+                .Include(v => v.ChiTietDatVe)
+                    .ThenInclude(ct => ct!.DatVe)
+                        .ThenInclude(dv => dv!.SuatChieu)
+                            .ThenInclude(sc => sc!.PhongChieu)
+                .Include(v => v.ChiTietDatVe)
+                    .ThenInclude(ct => ct!.GheSuatChieu)
+                        .ThenInclude(gsc => gsc!.GheNgoi);
+
+        public async Task<DatVe?> GetByIdAsync(int id)
+        {
+            return await BaseDatVeQuery().FirstOrDefaultAsync(dv => dv.MaDatVe == id);
         }
 
         public async Task<List<DatVe>> GetAllAsync(string? trangThai = null, int? maSuatChieu = null)
         {
-            var query = _context.DatVes
-                .Include(dv => dv.NguoiDung)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.Phim)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.PhongChieu)
-                        .ThenInclude(pc => pc!.RapChieu)
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                        .ThenInclude(gsc => gsc!.GheNgoi)
-                .AsQueryable();
+            var query = BaseDatVeQuery();
 
             if (!string.IsNullOrWhiteSpace(trangThai))
-            {
                 query = query.Where(dv => dv.TrangThai == trangThai);
-            }
 
             if (maSuatChieu.HasValue)
-            {
                 query = query.Where(dv => dv.MaSuatChieu == maSuatChieu.Value);
-            }
 
             return await query.OrderByDescending(dv => dv.NgayDat).ToListAsync();
         }
 
         public async Task<List<DatVe>> GetByNguoiDungAsync(int maNguoiDung)
         {
-            return await _context.DatVes
-                .Include(dv => dv.NguoiDung)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.Phim)
-                .Include(dv => dv.SuatChieu)
-                    .ThenInclude(sc => sc!.PhongChieu)
-                        .ThenInclude(pc => pc!.RapChieu)
-                .Include(dv => dv.ChiTietDatVes)
-                    .ThenInclude(ct => ct.GheSuatChieu)
-                        .ThenInclude(gsc => gsc!.GheNgoi)
+            return await BaseDatVeQuery()
                 .Where(dv => dv.MaNguoiDung == maNguoiDung)
                 .OrderByDescending(dv => dv.NgayDat)
                 .ToListAsync();
@@ -102,6 +97,45 @@ namespace DichVuDatVe.Repositories
         public async Task UpdateGheSuatChieusAsync(List<GheSuatChieu> ghes)
         {
             _context.GheSuatChieus.UpdateRange(ghes);
+            await _context.SaveChangesAsync();
+        }
+
+        // ================= VÉ ĐIỆN TỬ =================
+        public async Task<List<VeDienTu>> GetAllVeAsync(string? trangThai = null)
+        {
+            var query = BaseVeQuery();
+            if (!string.IsNullOrWhiteSpace(trangThai))
+                query = query.Where(v => v.TrangThai == trangThai);
+            return await query.OrderByDescending(v => v.NgayPhatHanh).ToListAsync();
+        }
+
+        public async Task<VeDienTu?> GetVeByIdAsync(int maVe)
+        {
+            return await BaseVeQuery().FirstOrDefaultAsync(v => v.MaVe == maVe);
+        }
+
+        public async Task<VeDienTu?> GetVeByMaQRAsync(string maQR)
+        {
+            return await BaseVeQuery().FirstOrDefaultAsync(v => v.MaQR == maQR);
+        }
+
+        public async Task<List<VeDienTu>> GetVeByDatVeIdAsync(int maDatVe)
+        {
+            return await BaseVeQuery()
+                .Where(v => v.ChiTietDatVe != null && v.ChiTietDatVe.MaDatVe == maDatVe)
+                .OrderBy(v => v.MaVe)
+                .ToListAsync();
+        }
+
+        public async Task CreateVeRangeAsync(List<VeDienTu> ves)
+        {
+            _context.VeDienTus.AddRange(ves);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateVeAsync(VeDienTu ve)
+        {
+            _context.VeDienTus.Update(ve);
             await _context.SaveChangesAsync();
         }
     }

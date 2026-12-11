@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package cinego.datve;
+
+option csharp_namespace = "CineGo.Grpc.DatVe";
+
+// Hợp đồng gRPC Liên dịch vụ (East-West Service-to-Service) do DichVuDatVe (C# .NET 8 - Port 6086) cung cấp.
+// Được gọi trực tiếp qua gRPC bởi DichVuThanhToan (Node.js - Port 6087) khi thực hiện thanh toán hoặc hoàn tiền.
+service DatVeGrpc {
+  // Kiểm tra sự tồn tại và trạng thái đơn đặt vé trước khi thu tiền
+  rpc LayDonChoThanhToan (DonDatVeIdRequest) returns (ThongTinDonThanhToanReply);
+
+  // Chốt đơn sang DaThanhToan, gọi tiếp gRPC sang Python khóa ghế DaDat và phát hành danh sách Vé điện tử QR
+  rpc XacNhanThanhToanVaPhatHanhVe (XacNhanThanhToanRequest) returns (XacNhanThanhToanReply);
+
+  // Hủy đơn đặt vé, hủy hiệu lực vé điện tử QR và gọi gRPC sang Python trả ghế về Trong khi hoàn tiền
+  rpc HuyDonKhiHoanTien (HoanTienDonRequest) returns (HoanTienDonReply);
+}
+
+message DonDatVeIdRequest {
+  int32 ma_dat_ve = 1;
+  string correlation_id = 2;
+}
+
+message ThongTinDonThanhToanReply {
+  bool ton_tai = 1;
+  int32 ma_dat_ve = 2;
+  int32 ma_nguoi_dung = 3;
+  int32 ma_suat_chieu = 4;
+  double tong_tien = 5;
+  string trang_thai = 6;
+  string ten_phim = 7;
+  string thong_bao = 8;
+}
+
+message XacNhanThanhToanRequest {
+  int32 ma_dat_ve = 1;
+  string phuong_thuc = 2;
+  string ma_giao_dich = 3;
+  string correlation_id = 4;
+  string idempotency_key = 5;
+}
+
+message XacNhanThanhToanReply {
+  bool thanh_cong = 1;
+  string thong_bao = 2;
+  int32 so_ve_phat_hanh = 3;
+  repeated string danh_sach_ma_qr = 4;
+}
+
+message HoanTienDonRequest {
+  int32 ma_dat_ve = 1;
+  string ly_do = 2;
+  string correlation_id = 3;
+}
+
+message HoanTienDonReply {
+  bool thanh_cong = 1;
+  string thong_bao = 2;
+}

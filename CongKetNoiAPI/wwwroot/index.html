@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cổng Kết Nối API - CINEBOOKING Microservices Gateway</title>
+    <title>Cổng Kết Nối API - CINEGO Polyglot SOA Gateway</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <style>
@@ -12,25 +12,19 @@
             --bg-card: #131b2e;
             --border-color: #23314d;
             --accent-blue: #38bdf8;
-            --accent-green: #10b981;
-            --accent-red: #ef4444;
-            --accent-amber: #f59e0b;
         }
-
         body {
             background-color: var(--bg-dark);
             color: #f1f5f9;
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             padding-bottom: 50px;
         }
-
         .gateway-header {
             background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
             border-bottom: 1px solid var(--border-color);
             padding: 30px 0;
             margin-bottom: 30px;
         }
-
         .card-service {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -38,48 +32,41 @@
             padding: 20px;
             transition: all 0.2s ease;
         }
-
         .card-service:hover {
             transform: translateY(-3px);
             border-color: #3b82f6;
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
         }
-
         .status-badge {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             padding: 4px 10px;
             border-radius: 20px;
             font-weight: 600;
         }
-
         .badge-online {
             background: rgba(16, 185, 129, 0.15);
             color: #34d399;
             border: 1px solid #059669;
         }
-
         .badge-offline {
             background: rgba(239, 68, 68, 0.15);
             color: #f87171;
             border: 1px solid #dc2626;
         }
-
         .badge-checking {
             background: rgba(245, 158, 11, 0.15);
             color: #fbbf24;
             border: 1px solid #d97706;
         }
-
         .code-pill {
             background: #0b0f19;
             padding: 3px 8px;
             border-radius: 6px;
             font-family: monospace;
             color: var(--accent-blue);
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             border: 1px solid #1e293b;
         }
-
         pre {
             background: #080c14;
             color: #38bdf8;
@@ -99,15 +86,15 @@
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-1">
                         <i class="bi bi-diagram-3-fill text-danger fs-2"></i>
-                        <h2 class="fw-bold mb-0 text-white">Cổng Kết Nối API <span class="badge bg-danger fs-6 align-middle">CongKetNoiAPI</span></h2>
+                        <h2 class="fw-bold mb-0 text-white">Cổng Kết Nối API <span class="badge bg-danger fs-6 align-middle">Polyglot SOA</span></h2>
                     </div>
                     <p class="text-secondary mb-0 small">
-                        Hệ thống API Gateway trung tâm phân phối và gom nhóm 5 dịch vụ Microservices đặt vé xem phim CINEBOOKING
+                        API Gateway điều phối 6 dịch vụ SOA đa ngôn ngữ (C# .NET 8 • Python FastAPI • Node.js Express) cho Rạp Chiếu Phim CineGo
                     </p>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-outline-info btn-sm" onclick="checkAllHealth()">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Kiểm tra trạng thái 5 dịch vụ
+                        <i class="bi bi-arrow-clockwise me-1"></i>Kiểm tra 6 dịch vụ
                     </button>
                     <a href="/api/gateway/health" target="_blank" class="btn btn-dark btn-sm border-secondary text-light">
                         <i class="bi bi-heart-pulse text-danger me-1"></i>JSON Health
@@ -118,20 +105,19 @@
     </header>
 
     <div class="container">
-        <!-- Overview Stats Row -->
         <div class="row g-3 mb-4">
             <div class="col-md-3 col-6">
                 <div class="card-service text-center py-3">
                     <div class="text-secondary small mb-1">Cổng Gateway</div>
-                    <div class="fs-4 fw-bold text-white">Port 5000</div>
+                    <div class="fs-4 fw-bold text-white">Port 5005</div>
                     <span class="badge bg-success small mt-1">Đang hoạt động</span>
                 </div>
             </div>
             <div class="col-md-3 col-6">
                 <div class="card-service text-center py-3">
-                    <div class="text-secondary small mb-1">Số Microservices</div>
-                    <div class="fs-4 fw-bold text-info">5 Dịch vụ</div>
-                    <span class="badge bg-primary small mt-1">Đã cấu hình</span>
+                    <div class="text-secondary small mb-1">Kiến trúc SOA</div>
+                    <div class="fs-4 fw-bold text-info">6 Dịch vụ</div>
+                    <span class="badge bg-primary small mt-1">C# • Python • Node.js</span>
                 </div>
             </div>
             <div class="col-md-3 col-6">
@@ -143,53 +129,46 @@
             </div>
             <div class="col-md-3 col-6">
                 <div class="card-service text-center py-3">
-                    <div class="text-secondary small mb-1">Cơ chế định tuyến</div>
-                    <div class="fs-4 fw-bold text-success">Reverse Proxy</div>
-                    <span class="badge bg-dark border border-secondary small mt-1">Dynamic Dispatch</span>
+                    <div class="text-secondary small mb-1">Cơ sở dữ liệu</div>
+                    <div class="fs-5 fw-bold text-success">SQL Server</div>
+                    <span class="badge bg-dark border border-secondary small mt-1">Tinh gọn • Không RapChieu</span>
                 </div>
             </div>
         </div>
 
-        <!-- 5 Microservices Grid -->
         <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
-            <i class="bi bi-hdd-network text-info"></i> Danh Sách 5 Microservices Kết Nối
+            <i class="bi bi-hdd-network text-info"></i> 6 Dịch Vụ SOA Đa Ngôn Ngữ (Polyglot Services)
         </h5>
-        <div class="row g-4 mb-5" id="servicesContainer">
-            <!-- Render dynamic cards -->
-        </div>
+        <div class="row g-4 mb-5" id="servicesContainer"></div>
 
-        <!-- Route Mapping Table -->
         <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
-            <i class="bi bi-signpost-split text-warning"></i> Bản Đồ Tuyến Đường Định Tuyến (Route Mapping)
+            <i class="bi bi-signpost-split text-warning"></i> Bản Đồ Hợp Đồng Định Tuyến (SOA Route Contracts)
         </h5>
         <div class="card-service p-0 overflow-hidden mb-5">
             <div class="table-responsive">
                 <table class="table table-dark table-hover mb-0 align-middle">
                     <thead class="table-secondary text-secondary">
                         <tr>
-                            <th>Tên Dịch Vụ</th>
-                            <th>Đường Dẫn Gateway (Client gọi)</th>
-                            <th>Chuyển Tiếp Tới (Microservice)</th>
-                            <th>Mô Tả Chức Năng</th>
-                            <th class="text-center">Thử Nghiệm</th>
+                            <th>Dịch Vụ</th>
+                            <th>Ngôn Ngữ</th>
+                            <th>Gateway Route</th>
+                            <th>Đích Chuyển Tiếp</th>
+                            <th class="text-center">Thử</th>
                         </tr>
                     </thead>
-                    <tbody id="routesTableBody">
-                        <!-- Render dynamic routes -->
-                    </tbody>
+                    <tbody id="routesTableBody"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- Aggregator Feature -->
         <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
-            <i class="bi bi-layers-fill text-success"></i> API Aggregation Pattern (Gom Nhóm Đa Dịch Vụ)
+            <i class="bi bi-layers-fill text-success"></i> API Aggregation (Tổng Hợp Đa Ngôn Ngữ)
         </h5>
         <div class="row g-3 mb-5">
             <div class="col-md-4">
                 <div class="card-service h-100">
-                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-film text-danger me-2"></i>Phim + Lịch Chiếu</h6>
-                    <p class="small text-secondary mb-3">Gom dữ liệu từ <code>DichVuQuanLyPhim</code> và <code>DichVuQuanLySuatChieu</code> trong 1 cuộc gọi.</p>
+                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-film text-danger me-2"></i>Phim + Lịch Chiếu + Đánh Giá</h6>
+                    <p class="small text-secondary mb-3">Tổng hợp dữ liệu giữa 2 dịch vụ Python FastAPI (<code>5081</code> &amp; <code>5053</code>).</p>
                     <button class="btn btn-sm btn-outline-info w-100" onclick="testUrl('/api/aggregation/phim/1')">
                         Gọi: /api/aggregation/phim/1
                     </button>
@@ -197,8 +176,8 @@
             </div>
             <div class="col-md-4">
                 <div class="card-service h-100">
-                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-clock-history text-warning me-2"></i>Suất Chiếu + Ghế</h6>
-                    <p class="small text-secondary mb-3">Gom dữ liệu từ <code>DichVuQuanLySuatChieu</code> và <code>DichVuQuanLyGhe</code>.</p>
+                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-grid-3x3-gap text-warning me-2"></i>Suất Chiếu + Sơ Đồ Ghế</h6>
+                    <p class="small text-secondary mb-3">Tổng hợp chi tiết suất chiếu và toàn bộ trạng thái ghế thời gian thực.</p>
                     <button class="btn btn-sm btn-outline-info w-100" onclick="testUrl('/api/aggregation/suatchieu/1/ghe')">
                         Gọi: /api/aggregation/suatchieu/1/ghe
                     </button>
@@ -206,91 +185,60 @@
             </div>
             <div class="col-md-4">
                 <div class="card-service h-100">
-                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-building text-success me-2"></i>Rạp + Phòng Chiếu</h6>
-                    <p class="small text-secondary mb-3">Gom thông tin rạp và các phòng chiếu thuộc cụm rạp.</p>
-                    <button class="btn btn-sm btn-outline-info w-100" onclick="testUrl('/api/aggregation/rap/1')">
-                        Gọi: /api/aggregation/rap/1
+                    <h6 class="fw-bold text-white mb-1"><i class="bi bi-receipt text-success me-2"></i>Đơn Vé (C#) + Thanh Toán (Node.js)</h6>
+                    <p class="small text-secondary mb-3">Tổng hợp xuyên ngôn ngữ giữa C# .NET (<code>5086</code>) và Node.js Express (<code>5087</code>).</p>
+                    <button class="btn btn-sm btn-outline-info w-100" onclick="testUrl('/api/aggregation/datve/1')">
+                        Gọi: /api/aggregation/datve/1
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Live Response Viewer -->
         <div class="card-service">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="fw-bold text-white mb-0">
-                    <i class="bi bi-terminal-fill text-info me-2"></i>Khung Kết Quả Phản Hồi Trực Tiếp
+                    <i class="bi bi-terminal-fill text-info me-2"></i>Khung Kết Quả Phản Hồi JSON Trực Tiếp
                 </h6>
-                <span id="responseStatus" class="badge bg-secondary">Chưa thực hiện gọi API</span>
+                <span id="responseStatus" class="badge bg-secondary">Sẵn sàng</span>
             </div>
-            <pre id="responseJson">// Nhấp vào các nút "Thử ngay" hoặc "Gọi" phía trên để xem kết quả trả về từ Gateway...</pre>
+            <pre id="responseJson">// Nhấp vào nút "Gọi API" hoặc "Thử" để kiểm tra phản hồi trực tiếp qua API Gateway...</pre>
         </div>
     </div>
 
     <script>
-        const servicesData = [
-            {
-                id: "DichVuQuanLyNguoiDung",
-                name: "1. Dịch vụ Quản lý Người dùng",
-                port: "5244",
-                prefix: "/api/nguoidung",
-                target: "/api/QuanLyNguoiDung",
-                desc: "Đăng ký, đăng nhập, đổi mật khẩu, phân quyền"
-            },
-            {
-                id: "DichVuQuanLyPhim",
-                name: "2. Dịch vụ Quản lý Phim",
-                port: "5081",
-                prefix: "/api/phim",
-                target: "/api/QuanLyPhim",
-                desc: "Thêm sửa xóa phim, poster, trailer, thể loại"
-            },
-            {
-                id: "DichVuQuanLyRap",
-                name: "3. Dịch vụ Quản lý Rạp chiếu",
-                port: "5084",
-                prefix: "/api/rap",
-                target: "/api/QuanLyRap",
-                desc: "Thông tin cụm rạp, địa chỉ, quản lý phòng chiếu"
-            },
-            {
-                id: "DichVuQuanLySuatChieu",
-                name: "4. Dịch vụ Quản lý Suất chiếu",
-                port: "5053",
-                prefix: "/api/suatchieu",
-                target: "/api/QuanLySuatChieu",
-                desc: "Lịch chiếu, giờ bắt đầu, kết thúc, giá vé gốc"
-            },
-            {
-                id: "DichVuQuanLyGhe",
-                name: "5. Dịch vụ Quản lý Ghế ngồi",
-                port: "5241",
-                prefix: "/api/ghe",
-                target: "/api/QuanLyGhe",
-                desc: "Sơ đồ ghế, loại ghế (VIP/Đôi), trạng thái ghế trống/đặt"
-            }
-        ];
+        function langBadge(lang) {
+            if (!lang) return "";
+            if (lang.includes("C#")) return `<span class="badge bg-primary">${lang}</span>`;
+            if (lang.includes("Python")) return `<span class="badge bg-warning text-dark">${lang}</span>`;
+            return `<span class="badge bg-success">${lang}</span>`;
+        }
 
-        function renderServices() {
+        async function initDashboard() {
+            const [svcRes, routeRes] = await Promise.all([
+                fetch("/api/gateway/services"),
+                fetch("/api/gateway/routes")
+            ]);
+            const services = await svcRes.json();
+            const routes = await routeRes.json();
+
             const container = document.getElementById("servicesContainer");
-            const tableBody = document.getElementById("routesTableBody");
-
-            container.innerHTML = servicesData.map(s => `
+            container.innerHTML = services.map(s => `
                 <div class="col-lg-4 col-md-6">
-                    <div class="card-service h-100">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div class="card-service h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
                             <h6 class="fw-bold text-white mb-0">${s.name}</h6>
-                            <span id="badge-${s.id}" class="status-badge badge-checking">Đang kiểm tra...</span>
+                            <span id="badge-${s.id}" class="status-badge badge-checking">Đang quét...</span>
                         </div>
-                        <p class="text-secondary small mb-3">${s.desc}</p>
-                        <div class="small d-flex flex-column gap-1 mb-3">
-                            <div><span class="text-secondary">Cổng backend:</span> <span class="code-pill">Port ${s.port}</span></div>
-                            <div><span class="text-secondary">Gateway route:</span> <span class="code-pill">${s.prefix}</span></div>
-                            <div><span class="text-secondary">Độ trễ phản hồi:</span> <span id="ping-${s.id}" class="text-warning">... ms</span></div>
+                        <div class="mb-2">${langBadge(s.language)}</div>
+                        <p class="text-secondary small mb-3">${s.description}</p>
+                        <div class="small d-flex flex-column gap-1 mb-3 mt-auto">
+                            <div><span class="text-secondary">Endpoint gốc:</span> <span class="code-pill">${s.baseUrl}</span></div>
+                            <div><span class="text-secondary">Route chính:</span> <span class="code-pill">${s.prefix}</span></div>
+                            <div><span class="text-secondary">Độ trễ:</span> <span id="ping-${s.id}" class="text-warning">... ms</span></div>
                         </div>
                         <div class="d-flex gap-2">
                             <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="pingSingle('${s.id}')">
-                                <i class="bi bi-arrow-repeat me-1"></i>Ping lại
+                                <i class="bi bi-arrow-repeat me-1"></i>Ping
                             </button>
                             <button class="btn btn-sm btn-outline-info flex-fill" onclick="testUrl('${s.prefix}')">
                                 <i class="bi bi-play-fill me-1"></i>Gọi API
@@ -298,43 +246,42 @@
                         </div>
                     </div>
                 </div>
-            `).join('');
+            `).join("");
 
-            tableBody.innerHTML = servicesData.map(s => `
+            const tableBody = document.getElementById("routesTableBody");
+            tableBody.innerHTML = routes.map(r => `
                 <tr>
-                    <td class="fw-bold text-white">${s.name}</td>
-                    <td><span class="code-pill">${s.prefix}</span></td>
-                    <td><span class="code-pill text-warning">http://localhost:${s.port}${s.target}</span></td>
-                    <td class="small text-secondary">${s.desc}</td>
+                    <td class="fw-semibold text-white">${r.serviceName}</td>
+                    <td>${langBadge(r.language)}</td>
+                    <td><span class="code-pill">${r.routePrefix}</span></td>
+                    <td><span class="code-pill text-warning">${r.sampleForwardedUrl}</span></td>
                     <td class="text-center">
-                        <button class="btn btn-sm btn-outline-primary py-0" onclick="testUrl('${s.prefix}')">
-                            Thử ngay
-                        </button>
+                        <button class="btn btn-sm btn-outline-info py-0" onclick="testUrl('${r.routePrefix}')">Thử</button>
                     </td>
                 </tr>
-            `).join('');
+            `).join("");
+
+            await checkAllHealth();
         }
 
         async function checkAllHealth() {
-            document.getElementById("statStatus").textContent = "Đang kiểm tra...";
-            document.getElementById("statStatus").className = "fs-4 fw-bold text-warning";
-
+            const statEl = document.getElementById("statStatus");
+            statEl.textContent = "Đang kiểm tra...";
+            statEl.className = "fs-4 fw-bold text-warning";
             try {
                 const res = await fetch("/api/gateway/health");
                 const data = await res.json();
-
                 let healthy = 0;
                 data.services.forEach(s => {
                     const badge = document.getElementById(`badge-${s.id}`);
                     const ping = document.getElementById(`ping-${s.id}`);
-
                     if (badge) {
                         if (s.isHealthy) {
-                            badge.textContent = "Hoạt động (Online)";
+                            badge.textContent = "Online";
                             badge.className = "status-badge badge-online";
                             healthy++;
                         } else {
-                            badge.textContent = "Chưa bật (Offline)";
+                            badge.textContent = "Offline";
                             badge.className = "status-badge badge-offline";
                         }
                     }
@@ -343,9 +290,8 @@
                         ping.className = s.isHealthy ? "text-success fw-bold" : "text-danger";
                     }
                 });
-
-                document.getElementById("statStatus").textContent = `${healthy}/${data.totalServices} Sẵn sàng`;
-                document.getElementById("statStatus").className = healthy === data.totalServices ? "fs-4 fw-bold text-success" : "fs-4 fw-bold text-warning";
+                statEl.textContent = `${healthy}/${data.totalServices} Sẵn sàng`;
+                statEl.className = healthy === data.totalServices ? "fs-4 fw-bold text-success" : "fs-4 fw-bold text-warning";
                 document.getElementById("statTime").textContent = new Date().toLocaleTimeString("vi-VN");
             } catch (err) {
                 console.error(err);
@@ -356,24 +302,23 @@
             const badge = document.getElementById(`badge-${id}`);
             const ping = document.getElementById(`ping-${id}`);
             if (badge) {
-                badge.textContent = "Đang ping...";
+                badge.textContent = "Ping...";
                 badge.className = "status-badge badge-checking";
             }
-
             try {
                 const res = await fetch(`/api/gateway/ping/${id}`);
                 const data = await res.json();
                 if (badge) {
-                    badge.textContent = data.isHealthy ? "Hoạt động (Online)" : "Chưa bật (Offline)";
+                    badge.textContent = data.isHealthy ? "Online" : "Offline";
                     badge.className = data.isHealthy ? "status-badge badge-online" : "status-badge badge-offline";
                 }
                 if (ping) {
                     ping.textContent = `${data.responseTimeMs} ms`;
                     ping.className = data.isHealthy ? "text-success fw-bold" : "text-danger";
                 }
-            } catch (err) {
+            } catch {
                 if (badge) {
-                    badge.textContent = "Lỗi kết nối";
+                    badge.textContent = "Lỗi";
                     badge.className = "status-badge badge-offline";
                 }
             }
@@ -382,32 +327,25 @@
         async function testUrl(path) {
             const resStatus = document.getElementById("responseStatus");
             const resJson = document.getElementById("responseJson");
-
             resStatus.textContent = `Đang gọi ${path}...`;
             resStatus.className = "badge bg-warning text-dark";
-            resJson.textContent = "// Đang gửi request qua Cổng kết nối Gateway...";
-
+            resJson.textContent = "// Đang gửi request qua API Gateway...";
             try {
                 const start = performance.now();
                 const res = await fetch(path);
                 const duration = Math.round(performance.now() - start);
-
-                resStatus.textContent = `HTTP ${res.status} ${res.statusText} (${duration}ms)`;
+                resStatus.textContent = `HTTP ${res.status} (${duration} ms)`;
                 resStatus.className = res.ok ? "badge bg-success" : "badge bg-danger";
-
                 const data = await res.json();
                 resJson.textContent = JSON.stringify(data, null, 2);
             } catch (err) {
                 resStatus.textContent = "Lỗi gọi API";
                 resStatus.className = "badge bg-danger";
-                resJson.textContent = `// Lỗi: ${err.message}\n// Lưu ý: Nếu microservice chưa được khởi động trên cổng tương ứng, Gateway sẽ trả về HTTP 502 Bad Gateway.`;
+                resJson.textContent = `// Lỗi: ${err.message}`;
             }
         }
 
-        // Khởi tạo
-        renderServices();
-        checkAllHealth();
+        initDashboard();
     </script>
 </body>
 </html>
-

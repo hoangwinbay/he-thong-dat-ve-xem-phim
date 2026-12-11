@@ -12,12 +12,12 @@ namespace GiaoDienKhachHang.Controllers
             _gateway = gateway;
         }
 
-        // Bước 1: Chọn rạp
+        // Trang giới thiệu thông tin Rạp CineGo & Danh sách 5 phòng chiếu (cho phép khách xem)
         public async Task<IActionResult> ChonRap(int? maPhim)
         {
-            var raps = (await _gateway.GetRapsAsync())
-                .Where(r => r.TrangThai)
-                .OrderBy(r => r.TenRap)
+            var phongs = (await _gateway.GetPhongChieusAsync())
+                .Where(p => p.TrangThai)
+                .OrderBy(p => p.MaPhong)
                 .ToList();
 
             if (maPhim.HasValue)
@@ -26,20 +26,23 @@ namespace GiaoDienKhachHang.Controllers
             }
 
             ViewBag.SelectedPhim = maPhim;
-            return View(raps);
+            return View(phongs);
         }
 
-        // Bước 2: Chọn suất chiếu
-        public async Task<IActionResult> ChonSuatChieu(int? maPhim, int? maRap, DateTime? ngayChieu)
+        // Bước 1: Xem lịch chiếu & Chọn suất chiếu (cho phép khách xem lịch)
+        public async Task<IActionResult> ChonSuatChieu(int? maPhim, int? maPhong, DateTime? ngayChieu)
         {
             var targetNgay = ngayChieu?.Date ?? DateTime.Today;
 
-            var suatChieus = await _gateway.GetSuatChieusAsync(maPhim: maPhim, trangThai: "DangMoBan");
-            if (maRap.HasValue)
+            var suatChieus = await _gateway.GetSuatChieusAsync(
+                maPhim: maPhim,
+                maPhong: maPhong,
+                ngayChieu: targetNgay,
+                trangThai: "DangMoBan");
+
+            if (!suatChieus.Any() && !ngayChieu.HasValue)
             {
-                suatChieus = suatChieus
-                    .Where(s => s.PhongChieu != null && s.PhongChieu.MaRap == maRap.Value)
-                    .ToList();
+                suatChieus = await _gateway.GetSuatChieusAsync(maPhim: maPhim, maPhong: maPhong, trangThai: "DangMoBan");
             }
 
             suatChieus = suatChieus
@@ -48,27 +51,43 @@ namespace GiaoDienKhachHang.Controllers
                 .ToList();
 
             ViewBag.Phims = await _gateway.GetPhimsAsync("DangChieu");
-            ViewBag.Raps = (await _gateway.GetRapsAsync()).Where(r => r.TrangThai).ToList();
+            ViewBag.PhongChieus = (await _gateway.GetPhongChieusAsync()).Where(p => p.TrangThai).ToList();
             ViewBag.SelectedPhim = maPhim;
-            ViewBag.SelectedRap = maRap;
+            ViewBag.SelectedPhong = maPhong;
             ViewBag.SelectedNgay = targetNgay;
 
             return View(suatChieus);
         }
 
-        // Bước 3: Chọn ghế
+        // Bước 2: Chọn ghế ngồi (BẮT BUỘC ĐĂNG NHẬP)
         public async Task<IActionResult> ChonGhe(int id)
         {
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản để chọn ghế và đặt vé xem phim!";
+                var returnUrl = Url.Action(nameof(ChonGhe), "DatVe", new { id });
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl });
+            }
+
             var suatChieu = await _gateway.GetSuatChieuByIdAsync(id, includeGhe: true);
             if (suatChieu == null) return NotFound();
 
             return View(suatChieu);
         }
 
-        // Bước 4: Xác nhận thông tin đặt vé
+        // Bước 3: Xác nhận thông tin đặt vé (BẮT BUỘC ĐĂNG NHẬP)
         [HttpGet]
         public async Task<IActionResult> XacNhanDatVe(int id, string gheIds)
         {
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản để tiếp tục đặt vé!";
+                var returnUrl = Url.Action(nameof(XacNhanDatVe), "DatVe", new { id, gheIds });
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl });
+            }
+
             var suatChieu = await _gateway.GetSuatChieuByIdAsync(id, includeGhe: false);
             if (suatChieu == null) return NotFound();
 
@@ -87,25 +106,36 @@ namespace GiaoDienKhachHang.Controllers
             var allGhes = await _gateway.GetGheSuatChieuBySuatAsync(id);
             var ghes = allGhes.Where(g => idList.Contains(g.MaGheSuatChieu)).ToList();
 
+            var currentUser = await _gateway.GetNguoiDungByIdAsync(maNguoiDung.Value);
+            if (currentUser == null)
+            {
+                HttpContext.Session.Clear();
+                TempData["Error"] = "Không tìm thấy thông tin tài khoản. Vui lòng đăng nhập lại!";
+                return RedirectToAction("DangNhap", "TaiKhoan");
+            }
+
             ViewBag.SuatChieu = suatChieu;
             ViewBag.SelectedGhes = ghes;
             ViewBag.TongTien = ghes.Sum(g => g.GiaVe);
             ViewBag.GheIds = string.Join(",", idList);
-
-            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
-            if (maNguoiDung.HasValue)
-            {
-                ViewBag.CurrentUser = await _gateway.GetNguoiDungByIdAsync(maNguoiDung.Value);
-            }
+            ViewBag.CurrentUser = currentUser;
 
             return View();
         }
 
-        // Bước 5: Thực hiện tạo đơn đặt vé qua Dịch vụ Đặt vé
+        // Bước 4: Thực hiện tạo đơn đặt vé (BẮT BUỘC ĐĂNG NHẬP - Không cho phép khách vãng lai đặt vé)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> TaoDonDatVe(int maSuatChieu, string gheIds, string hoTen, string email, string? soDienThoai)
+        public async Task<IActionResult> TaoDonDatVe(int maSuatChieu, string gheIds)
         {
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản trước khi xác nhận đặt vé!";
+                var returnUrl = Url.Action(nameof(ChonGhe), "DatVe", new { id = maSuatChieu });
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl });
+            }
+
             var idList = (gheIds ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => int.TryParse(s.Trim(), out var parsed) ? parsed : 0)
@@ -118,33 +148,7 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
             }
 
-            int maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung") ?? 0;
-            if (maNguoiDung == 0)
-            {
-                var normalizedEmail = string.IsNullOrWhiteSpace(email)
-                    ? $"khach_{DateTime.Now.Ticks}@cinebooking.vn"
-                    : email.Trim();
-
-                var users = await _gateway.GetNguoiDungsAsync();
-                var existingUser = users.FirstOrDefault(u => u.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase));
-                if (existingUser != null)
-                {
-                    maNguoiDung = existingUser.MaNguoiDung;
-                }
-                else
-                {
-                    var guestName = string.IsNullOrWhiteSpace(hoTen) ? "Khách hàng" : hoTen.Trim();
-                    var reg = await _gateway.DangKyAsync(guestName, normalizedEmail, "123456", soDienThoai?.Trim());
-                    if (!reg.Success || reg.Data == null)
-                    {
-                        TempData["Error"] = reg.ErrorMessage ?? "Không thể khởi tạo thông tin khách đặt vé.";
-                        return RedirectToAction(nameof(ChonGhe), new { id = maSuatChieu });
-                    }
-                    maNguoiDung = reg.Data.MaNguoiDung;
-                }
-            }
-
-            var booking = await _gateway.TaoDonDatVeAsync(maNguoiDung, maSuatChieu, idList);
+            var booking = await _gateway.TaoDonDatVeAsync(maNguoiDung.Value, maSuatChieu, idList);
             if (!booking.Success || booking.Data == null)
             {
                 TempData["Error"] = booking.ErrorMessage ?? "Không thể tạo đơn đặt vé. Vui lòng thử lại.";

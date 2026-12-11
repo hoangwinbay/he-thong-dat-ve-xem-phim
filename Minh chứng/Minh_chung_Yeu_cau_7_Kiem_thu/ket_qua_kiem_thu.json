@@ -1,0 +1,169 @@
+{
+  "timestamp": "2026-12-11T17:16:20.112171",
+  "totalCases": 18,
+  "passedCases": 18,
+  "cases": [
+    {
+      "tcId": "TC-01",
+      "category": "Hợp đồng dịch vụ & Health",
+      "title": "Kiểm tra 6/6 dịch vụ gRPC HTTP/2 và tài liệu OpenAPI 3.0.3",
+      "input": "GET /api/gateway/health, /api/gateway/openapi.yaml, /docs.html",
+      "expected": "6/6 dịch vụ gRPC Healthy + OpenAPI 3.0.3 YAML (200 OK)",
+      "actual": "Healthy=6/6, OpenAPI=200, Docs=200",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-02",
+      "category": "Xác thực & Cấp JWT",
+      "title": "Từ chối sai mật khẩu & cấp JWT HS256 cho KhachHang, NhanVien, QuanTri",
+      "input": "POST /api/nguoidung/dang-nhap (sai mật khẩu + 4 tài khoản 3 vai trò)",
+      "expected": "Sai mật khẩu -> 401 AuthenticationError; 4 tài khoản hợp lệ -> 200 + JWT 3 phần",
+      "actual": "Bad=401(AuthenticationError), KH1=#4, KH2=#5, NV=200, AD=200",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-03",
+      "category": "Xác thực API Gateway",
+      "title": "Từ chối API đặt vé & quản trị khi không có Authorization Bearer JWT",
+      "input": "POST /api/datve & GET /api/nguoidung (không kèm Token)",
+      "expected": "HTTP 401 Unauthorized (errorType=AuthenticationError)",
+      "actual": "/api/datve->401, /api/nguoidung->401",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-04",
+      "category": "Phân quyền RBAC",
+      "title": "Kiểm soát quyền theo vai trò tại Gateway cho cả KhachHang, NhanVien, QuanTri",
+      "input": "KH gọi GET /api/datve & POST /api/phim; NV gọi GET /api/nguoidung & /api/datve; Admin gọi /api/nguoidung",
+      "expected": "KH bị chặn 403; NV xem được đơn vé (200) nhưng bị chặn quản lý User (403); QuanTri (200)",
+      "actual": "KH->datve:403, KH->phim:403, NV->users:403, NV->datve:200, AD->users:200",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-06",
+      "category": "Quy tắc nghiệp vụ",
+      "title": "Chặn dữ liệu vi phạm quy tắc (>8 ghế, giá vé âm, phương thức thanh toán lạ)",
+      "input": "Đặt 9 ghế; tạo suất giá -5000; thanh toán BITCOIN_FAKE",
+      "expected": "HTTP 400 với errorType=BusinessError, retryable=false",
+      "actual": "9 ghế:400 (MAX_SEATS_EXCEEDED), giaVe<0:400, payMethod:400",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-05",
+      "category": "Chống IDOR dữ liệu cá nhân",
+      "title": "Khách hàng B bị chặn khi cố xem/thanh toán đơn vé hoặc lịch sử của Khách hàng A",
+      "input": "KH2 (#5) gọi GET/POST tới đơn #23 & lịch sử KH1 (#4)",
+      "expected": "HTTP 403 Forbidden trên toàn bộ 4 điểm truy cập",
+      "actual": "GET don:403, GET hist:403, POST pay:403, GET agg:403",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-07",
+      "category": "Phối hợp đa dịch vụ gRPC",
+      "title": "Luồng 4 dịch vụ gRPC: Đặt vé (C#) -> Giữ ghế (Python) -> Thanh toán (Node) -> Xuất QR (C#) + Thông báo (Node)",
+      "input": "Đơn #23, Ghế #37, PTTT=VNPAY, CID=CID-TEST-1EF28409",
+      "expected": "Đơn ChoThanhToan -> DaThanhToan, sinh mã QR CINEGO-..., hộp thư KH tăng +1",
+      "actual": "MaDatVe=#23, MaTT=#14, QR=CINEGO-23-38-E5-7FDDEC, Unread:5->6",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-08",
+      "category": "Quy tắc tranh chấp ghế",
+      "title": "Chặn đặt trùng ghế đã thanh toán/đang giữ qua gRPC SuatChieuGrpc",
+      "input": "KH2 cố đặt lại ghế #37 đã bán cho KH1",
+      "expected": "HTTP 400 BusinessError (retryable=false)",
+      "actual": "Status=400, Error=Các ghế sau đã được người khác giữ hoặc đặt: E5",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-11",
+      "category": "Chống xử lý trùng Idempotency",
+      "title": "Gửi lặp lại POST thanh toán cùng X-Idempotency-Key trả kết quả cũ, không tạo giao dịch mới",
+      "input": "Gửi lại POST /api/thanhtoan/tao-giao-dich với Key=IDEM-PAY-23-af1898",
+      "expected": "HTTP 200 kèm X-Idempotency-Replayed=true, MaThanhToan không đổi, không tăng thông báo",
+      "actual": "Replayed=true, MaTT=#14, Unread=6",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-10",
+      "category": "Soát vé QR & Tái kiểm",
+      "title": "Nhân viên quét vé QR lần 1 thành công (DaSuDung); quét lại lần 2 bị từ chối",
+      "input": "POST /api/vedientu/soat-ve (2 lần cho QR=CINEGO-23-38-E5-7FDDEC)",
+      "expected": "Lần 1 hopLe=true (DaSuDung); Lần 2 hopLe=false (đã được soát)",
+      "actual": "Lan1=True(DaSuDung), Lan2=False(Vé đã được soát vào lúc 17:15 11/12/2026!)",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-09",
+      "category": "Máy trạng thái đơn vé",
+      "title": "Chặn xuất QR khi chưa thanh toán; chặn quay ngược DaThanhToan->ChoThanhToan và DaHuy->DaThanhToan",
+      "input": "Xuất QR khi ChoThanhToan; chuyển ngược #23; hủy #24 rồi ép sang DaThanhToan",
+      "expected": "Tất cả chuyển trạng thái sai đều bị chặn HTTP 409 INVALID_STATE_TRANSITION",
+      "actual": "EarlyQR:409, Back:409, Revive:409(INVALID_STATE_TRANSITION)",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-12",
+      "category": "Tái sử dụng & Hoàn tiền",
+      "title": "Luồng hoàn tiền tái sử dụng DatVeGrpc & SuatChieuGrpc giải phóng ghế; chặn hoàn tiền trùng lần 2",
+      "input": "Hoàn tiền GD #14 (2 lần) -> đặt lại ghế #37",
+      "expected": "Lần 1 hoàn tiền 200; Lần 2 chặn 409 PAYMENT_ALREADY_REFUNDED; ghế 1 mở bán lại được",
+      "actual": "Ref1:200, Ref2:409(PAYMENT_ALREADY_REFUNDED), Rebook:201",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-13",
+      "category": "Xử lý lỗi & Retry có điều kiện",
+      "title": "Phân biệt ConnectionError (503, retryable=true) với BusinessError; xác nhận retry giới hạn",
+      "input": "Tắt DichVuQuanLySuatChieu rồi gọi GET /api/suatchieu & POST /api/datve (có/không Idempotency-Key)",
+      "expected": "GET retry 3 lần (503); POST không Idempotency không retry (attempts=1, 503); sau đó tự phục hồi",
+      "actual": "GET->503(attempts=3), POST_NoIdem->503(attempts=1), POST_Idem->503",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-14",
+      "category": "Nhật ký & Truy vết Correlation ID",
+      "title": "Truy xuất đầy đủ chuỗi bước xử lý theo Correlation ID tại /api/gateway/traces/{cid}",
+      "input": "GET /api/gateway/traces/CID-TEST-1EF28409",
+      "expected": "Trả >= 2 bản ghi trace (POST /api/datve & POST /api/thanhtoan) khớp đúng Correlation ID",
+      "actual": "Count=3, Paths=['/api/datve', '/api/thanhtoan/tao-giao-dich', '/api/thanhtoan/tao-giao-dich']",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-15",
+      "category": "Giao diện Web MVC & JWT Session",
+      "title": "Web Khách hàng (:5254) giữ JWT gọi Gateway chọn ghế/lịch sử; Web Quản trị (:5074) chặn KhachHang & kiểm soát RBAC NhanVien",
+      "input": "Luồng đăng nhập & truy cập MVC thật trên cả GiaoDienKhachHang và GiaoDienQuanTri",
+      "expected": "Khách xem chọn ghế (200), lịch sử (200); Admin từ chối KhachHang, NhanVien vào QuanLyDatVe (200) & bị chặn QuanLyNguoiDung (302)",
+      "actual": "Cust(Seat=200, Hist=200); Admin(KH_Deny=200, NV_Bookings=200, NV_Users=302)",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-16",
+      "category": "Tình huống 1: Yêu cầu đồng thời",
+      "title": "5 luồng đặt đồng thời cùng 1 ghế cuối (UPDLOCK, ROWLOCK, HOLDLOCK): đúng 1 thắng, 4 thua sạch",
+      "input": "5 request song song POST /api/datve cùng tranh ghế #40",
+      "expected": "1 request thành công (201) + 4 request bị chặn xung đột (400 BusinessError)",
+      "actual": "Thắng=1 (MaDatVe=#26), Chặn=4/4",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-17",
+      "category": "Tình huống 3 & 4: Lỗi giữa quy trình & Gia hạn",
+      "title": "Gia hạn giữ ghế khi ChoThanhToan (200); Lỗi giữa quy trình tự động bù ThanhToan->ThatBai, giữ đơn an toàn",
+      "input": "Gia hạn #27; POST thanh toán kèm X-Simulate-Fault=mid-process-fail",
+      "expected": "Gia hạn 200; Lỗi giữa quy trình trả 422 compensated=true (ThatBai) & đơn giữ nguyên ChoThanhToan",
+      "actual": "GiaHan=200, MidFail=422(TT=ThatBai, Don=ChoThanhToan)",
+      "status": "PASS"
+    },
+    {
+      "tcId": "TC-18",
+      "category": "Trạng thái chưa rõ & Đối soát",
+      "title": "Chậm phản hồi giữ ChoXuLy (202) -> Tra cứu (ChoXuLy) -> Đối soát đồng bộ ThanhCong + lấy QR không trừ trùng; chặn gia hạn sau TT",
+      "input": "Thanh toán #27 slow-timeout-after-commit -> tra-cuu -> doi-soat -> thử gia-han lại",
+      "expected": "202 ChoXuLy -> tra-cuu=ChoXuLy -> doi-soat=ThanhCong + QR -> gia-han sau TT bị chặn 409",
+      "actual": "Slow=202(ChoXuLy), Reconcile=CONFIRMED_FROM_DOWNSTREAM_TRUTH(ThanhCong), ExtAfter=409",
+      "status": "PASS"
+    }
+  ]
+}

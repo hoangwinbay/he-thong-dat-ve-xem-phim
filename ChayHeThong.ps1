@@ -1,51 +1,48 @@
-﻿# PowerShell script khoi chay he thong
+# PowerShell script khoi chay he thong SOA Da Ngon Ngu giao tiep gRPC (C# + Python + Node.js) - CINEGO
 Write-Host "=======================================================================" -ForegroundColor Cyan
-Write-Host "     KHOI CHAY HE THONG DAT VE XEM PHIM MICROSERVICES (CINEBOOKING)" -ForegroundColor Yellow
+Write-Host "   KHOI CHAY HE THONG DAT VE CINEGO (POLYGLOT SOA + gRPC HTTP/2)" -ForegroundColor Yellow
 Write-Host "=======================================================================" -ForegroundColor Cyan
 
 $root = $PSScriptRoot
 
-Write-Host "[-] Kiem tra va bien dich he thong truoc khi chay..." -ForegroundColor Cyan
+Write-Host "[-] Kiem tra va bien dich cac du an C# (.NET 8 + gRPC Protobuf)..." -ForegroundColor Cyan
 dotnet build (Join-Path $root "HeThongDatVeXemPhim.sln") -v q --nologo
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[X] Bien dich that bai! Vui long kiem tra lai loi code." -ForegroundColor Red
+    Write-Host "[X] Bien dich C# that bai! Vui long kiem tra lai loi code." -ForegroundColor Red
     exit $LASTEXITCODE
 }
 
 $services = @(
-    @{ Name = "CongKetNoiAPI"; Port = 5000 },
-    @{ Name = "DichVuQuanLyNguoiDung"; Port = 5244 },
-    @{ Name = "DichVuQuanLyPhim"; Port = 5081 },
-    @{ Name = "DichVuQuanLyRap"; Port = 5084 },
-    @{ Name = "DichVuQuanLySuatChieu"; Port = 5053 },
-    @{ Name = "DichVuQuanLyGhe"; Port = 5241 },
-    @{ Name = "DichVuDatVe"; Port = 5086 },
-    @{ Name = "DichVuThanhToan"; Port = 5087 },
-    @{ Name = "DichVuQuanLyVeDienTu"; Port = 5088 },
-    @{ Name = "DichVuThongBao"; Port = 5089 },
-    @{ Name = "DichVuDanhGiaPhim"; Port = 5090 },
-    @{ Name = "GiaoDienQuanTri"; Port = 5074 },
-    @{ Name = "GiaoDienKhachHang"; Port = 5254 }
+    @{ Name = "DichVuQuanLyNguoiDung"; Lang = "C# .NET 8 gRPC"; Port = "5244 / gRPC 6244"; Cmd = "dotnet run --no-build" },
+    @{ Name = "DichVuQuanLyPhim"; Lang = "Python FastAPI+gRPC"; Port = "5081 / gRPC 6081"; Cmd = "python app.py" },
+    @{ Name = "DichVuQuanLySuatChieu"; Lang = "Python FastAPI+gRPC"; Port = "5053 / gRPC 6053"; Cmd = "python app.py" },
+    @{ Name = "DichVuDatVe"; Lang = "C# .NET 8 gRPC"; Port = "5086 / gRPC 6086"; Cmd = "dotnet run --no-build" },
+    @{ Name = "DichVuThongBao"; Lang = "Node.js gRPC"; Port = "5089 / gRPC 6089"; Cmd = "node server.js" },
+    @{ Name = "DichVuThanhToan"; Lang = "Node.js gRPC"; Port = "5087 / gRPC 6087"; Cmd = "node server.js" },
+    @{ Name = "CongKetNoiAPI"; Lang = "C# gRPC Gateway"; Port = "5005"; Cmd = "dotnet run --no-build" },
+    @{ Name = "GiaoDienQuanTri"; Lang = "C# MVC"; Port = "5074"; Cmd = "dotnet run --no-build" },
+    @{ Name = "GiaoDienKhachHang"; Lang = "C# MVC"; Port = "5254"; Cmd = "dotnet run --no-build" }
 )
 
 foreach ($s in $services) {
-    Write-Host "[-] Dang khoi chay $($s.Name) (Port $($s.Port))..." -ForegroundColor Green
+    Write-Host "[-] Dang khoi chay [$($s.Lang)] $($s.Name) (Port $($s.Port))..." -ForegroundColor Green
     $projectDir = Join-Path $root $s.Name
-    $title = "$($s.Name) (Port $($s.Port))"
-    $cmd = "try { `$host.UI.RawUI.WindowTitle = '$title' } catch {}; Set-Location -LiteralPath '$projectDir'; dotnet run --no-build"
+    $title = "[$($s.Lang)] $($s.Name) ($($s.Port))"
+    $cmd = "try { `$host.UI.RawUI.WindowTitle = '$title' } catch {}; Set-Location -LiteralPath '$projectDir'; $($s.Cmd)"
     Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $cmd
-    Start-Sleep -Milliseconds 400
+    Start-Sleep -Milliseconds 350
 }
 
 Write-Host ""
 Write-Host "=======================================================================" -ForegroundColor Cyan
-Write-Host "  TAT CA CAC DICH VU DA DUOC KHOI CHAY TRONG CAC CUA SO POWERSHELL!" -ForegroundColor Green
-Write-Host "  - API Gateway Console:       http://localhost:5000" -ForegroundColor White
+Write-Host "  TOAN BO HE THONG POLYGLOT SOA + gRPC (9 TIEN TRINH) DA KHOI CHAY!" -ForegroundColor Green
+Write-Host "  - API Gateway (REST->gRPC):  http://localhost:5005" -ForegroundColor White
 Write-Host "  - Giao dien Khach hang:      http://localhost:5254" -ForegroundColor White
 Write-Host "  - Giao dien Quan tri:        http://localhost:5074" -ForegroundColor White
-Write-Host "  - Dịch vu Dat Ve (API):      http://localhost:5086/api/DatVe" -ForegroundColor White
-Write-Host "  - Dịch vu Thanh Toan (API):  http://localhost:5087/api/ThanhToan" -ForegroundColor White
-Write-Host "  - Dịch vu Ve Dien Tu (API):  http://localhost:5088/api/VeDienTu" -ForegroundColor White
-Write-Host "  - Dịch vu Thong Bao (API):   http://localhost:5089/api/ThongBao" -ForegroundColor White
-Write-Host "  - Dịch vu Danh Gia (API):    http://localhost:5090/api/DanhGiaPhim" -ForegroundColor White
+Write-Host "  - [C#]     QL Nguoi Dung:    HTTP :5244 | gRPC :6244" -ForegroundColor White
+Write-Host "  - [C#]     Dat Ve & Ve QR:   HTTP :5086 | gRPC :6086 (-> Python :6053)" -ForegroundColor White
+Write-Host "  - [Python] Phim & Danh Gia:  HTTP :5081 | gRPC :6081" -ForegroundColor White
+Write-Host "  - [Python] Suat/Phong/Ghe:   HTTP :5053 | gRPC :6053 (SuatChieuGrpc)" -ForegroundColor White
+Write-Host "  - [NodeJS] Thanh Toan:       HTTP :5087 | gRPC :6087 (-> C# :6086 & Node :6089)" -ForegroundColor White
+Write-Host "  - [NodeJS] Thong Bao:        HTTP :5089 | gRPC :6089 (ThongBaoGrpc)" -ForegroundColor White
 Write-Host "=======================================================================" -ForegroundColor Cyan

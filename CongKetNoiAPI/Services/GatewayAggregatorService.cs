@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CineGo.Grpc.Gateway;
 using CongKetNoiAPI.Models;
 
 namespace CongKetNoiAPI.Services
@@ -7,18 +8,25 @@ namespace CongKetNoiAPI.Services
     {
         Task<AggregatedPhimSuatChieuDto> GetPhimWithSuatChieuAsync(int maPhim);
         Task<AggregatedSuatChieuGheDto> GetSuatChieuWithGheAsync(int maSuatChieu);
-        Task<object> GetRapWithPhongChieuAsync(int maRap);
+        Task<AggregatedDonDatVeDto> GetDonDatVeToanBoAsync(int maDatVe);
     }
 
+    /// <summary>
+    /// Hợp nhất dữ liệu song song từ nhiều dịch vụ đa ngôn ngữ (C#, Python, Node.js)
+    /// thông qua kênh gRPC HTTP/2 Multiplexing.
+    /// </summary>
     public class GatewayAggregatorService : IGatewayAggregatorService
     {
-        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IGrpcChannelPool _grpcPool;
         private readonly IGatewayService _gatewayService;
         private readonly ILogger<GatewayAggregatorService> _logger;
 
-        public GatewayAggregatorService(IHttpClientFactory httpClientFactory, IGatewayService gatewayService, ILogger<GatewayAggregatorService> logger)
+        public GatewayAggregatorService(
+            IGrpcChannelPool grpcPool,
+            IGatewayService gatewayService,
+            ILogger<GatewayAggregatorService> logger)
         {
-            _httpClientFactory = httpClientFactory;
+            _grpcPool = grpcPool;
             _gatewayService = gatewayService;
             _logger = logger;
         }
@@ -29,17 +37,18 @@ namespace CongKetNoiAPI.Services
             var phimService = services.FirstOrDefault(s => s.Id == "DichVuQuanLyPhim");
             var suatChieuService = services.FirstOrDefault(s => s.Id == "DichVuQuanLySuatChieu");
 
-            var client = _httpClientFactory.CreateClient("GatewayForwardClient");
+            var phimTask = FetchViaGrpcAsync(phimService?.GrpcUrl, $"/api/QuanLyPhim/{maPhim}");
+            var suatChieuTask = FetchViaGrpcAsync(suatChieuService?.GrpcUrl, "/api/QuanLySuatChieu", $"?maPhim={maPhim}");
+            var danhGiaTask = FetchViaGrpcAsync(phimService?.GrpcUrl, $"/api/DanhGiaPhim/phim/{maPhim}/thong-ke");
 
-            var phimTask = FetchJsonAsync(client, $"{phimService?.BaseUrl}/api/QuanLyPhim/{maPhim}");
-            var suatChieuTask = FetchJsonAsync(client, $"{suatChieuService?.BaseUrl}/api/QuanLySuatChieu?maPhim={maPhim}");
-
-            await Task.WhenAll(phimTask, suatChieuTask);
+            await Task.WhenAll(phimTask, suatChieuTask, danhGiaTask);
 
             return new AggregatedPhimSuatChieuDto
             {
                 Phim = await phimTask,
                 SuatChieus = await suatChieuTask,
+                DanhGia = await danhGiaTask,
+                GiaoThucTongHop = "gRPC HTTP/2 Multiplexing",
                 ThoiGianTongHop = DateTime.Now
             };
         }
@@ -48,12 +57,9 @@ namespace CongKetNoiAPI.Services
         {
             var services = _gatewayService.GetRegisteredServices();
             var suatChieuService = services.FirstOrDefault(s => s.Id == "DichVuQuanLySuatChieu");
-            var gheService = services.FirstOrDefault(s => s.Id == "DichVuQuanLyGhe");
 
-            var client = _httpClientFactory.CreateClient("GatewayForwardClient");
-
-            var suatChieuTask = FetchJsonAsync(client, $"{suatChieuService?.BaseUrl}/api/QuanLySuatChieu/{maSuatChieu}");
-            var gheTask = FetchJsonAsync(client, $"{gheService?.BaseUrl}/api/QuanLyGhe/suat-chieu/{maSuatChieu}");
+            var suatChieuTask = FetchViaGrpcAsync(suatChieuService?.GrpcUrl, $"/api/QuanLySuatChieu/{maSuatChieu}");
+            var gheTask = FetchViaGrpcAsync(suatChieuService?.GrpcUrl, $"/api/QuanLyGhe/suat-chieu/{maSuatChieu}");
 
             await Task.WhenAll(suatChieuTask, gheTask);
 
@@ -61,46 +67,57 @@ namespace CongKetNoiAPI.Services
             {
                 SuatChieu = await suatChieuTask,
                 SoDoGhe = await gheTask,
+                GiaoThucTongHop = "gRPC HTTP/2 Multiplexing",
                 ThoiGianTongHop = DateTime.Now
             };
         }
 
-        public async Task<object> GetRapWithPhongChieuAsync(int maRap)
+        public async Task<AggregatedDonDatVeDto> GetDonDatVeToanBoAsync(int maDatVe)
         {
             var services = _gatewayService.GetRegisteredServices();
-            var rapService = services.FirstOrDefault(s => s.Id == "DichVuQuanLyRap");
+            var datVeService = services.FirstOrDefault(s => s.Id == "DichVuDatVe");
+            var thanhToanService = services.FirstOrDefault(s => s.Id == "DichVuThanhToan");
 
-            var client = _httpClientFactory.CreateClient("GatewayForwardClient");
+            var datVeTask = FetchViaGrpcAsync(datVeService?.GrpcUrl, $"/api/DatVe/{maDatVe}");
+            var veTask = FetchViaGrpcAsync(datVeService?.GrpcUrl, $"/api/VeDienTu/datve/{maDatVe}");
+            var thanhToanTask = FetchViaGrpcAsync(thanhToanService?.GrpcUrl, $"/api/ThanhToan/datve/{maDatVe}");
 
-            var rapTask = FetchJsonAsync(client, $"{rapService?.BaseUrl}/api/QuanLyRap/{maRap}");
-            var phongChieuTask = FetchJsonAsync(client, $"{rapService?.BaseUrl}/api/QuanLyRap/{maRap}/phong-chieu");
+            await Task.WhenAll(datVeTask, veTask, thanhToanTask);
 
-            await Task.WhenAll(rapTask, phongChieuTask);
-
-            return new
+            return new AggregatedDonDatVeDto
             {
-                Rap = await rapTask,
-                PhongChieus = await phongChieuTask,
+                DonDatVe = await datVeTask,
+                VeDienTu = await veTask,
+                ThanhToan = await thanhToanTask,
+                GiaoThucTongHop = "gRPC HTTP/2 Multiplexing",
                 ThoiGianTongHop = DateTime.Now
             };
         }
 
-        private async Task<object?> FetchJsonAsync(HttpClient client, string? url)
+        private async Task<object?> FetchViaGrpcAsync(string? grpcUrl, string path, string queryString = "")
         {
-            if (string.IsNullOrWhiteSpace(url)) return null;
+            if (string.IsNullOrWhiteSpace(grpcUrl)) return null;
             try
             {
-                using var response = await client.GetAsync(url);
-                if (!response.IsSuccessStatusCode) return null;
-                var stream = await response.Content.ReadAsStreamAsync();
-                return await JsonSerializer.DeserializeAsync<object>(stream);
+                var client = _grpcPool.GetClient(grpcUrl);
+                var reply = await client.InvokeOperationAsync(new GrpcOperationRequest
+                {
+                    Method = "GET",
+                    Path = path,
+                    QueryString = queryString
+                }, deadline: DateTime.UtcNow.AddSeconds(10));
+
+                if (reply.StatusCode < 200 || reply.StatusCode >= 300 || string.IsNullOrWhiteSpace(reply.JsonBody))
+                {
+                    return null;
+                }
+                return JsonSerializer.Deserialize<object>(reply.JsonBody);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning("Không thể lấy dữ liệu từ URL {Url}: {Message}", url, ex.Message);
+                _logger.LogWarning("gRPC Aggregator không thể lấy dữ liệu từ {GrpcUrl}{Path}: {Message}", grpcUrl, path, ex.Message);
                 return null;
             }
         }
     }
 }
-

@@ -1,0 +1,273 @@
+services:
+  # =========================================================================
+  # 1. CƠ SỞ DỮ LIỆU TẬP TRUNG SQL SERVER 2022 & TỰ ĐỘNG NẠP CSDL (SOA DATA TIER)
+  # =========================================================================
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cinego-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-CineGo@2026!}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "14330:1433"
+    volumes:
+      - cinego_mssql_data:/var/opt/mssql
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  db-init:
+    build:
+      context: ./DichVuQuanLyPhim
+    container_name: cinego-db-init
+    depends_on:
+      - sqlserver
+    environment:
+      SQL_SERVER: "sqlserver,1433"
+      SA_PASSWORD: "${SA_PASSWORD:-CineGo@2026!}"
+      ODBC_DRIVER: "ODBC Driver 18 for SQL Server"
+      FORCE_INIT_DB: "false"
+    volumes:
+      - ./Tao_CSDL.sql:/sql/Tao_CSDL.sql:ro
+      - ./CSDL_DatVeXemPhim_InsertData.sql:/sql/CSDL_DatVeXemPhim_InsertData.sql:ro
+      - ./docker/init_db.py:/sql/init_db.py:ro
+    command: ["python", "/sql/init_db.py"]
+    networks:
+      - cinego-net
+    restart: "no"
+
+  # =========================================================================
+  # 2. TẦNG DỊCH VỤ NGHIỆP VỤ ĐA NGÔN NGỮ (6 POLYGLOT SOA gRPC SERVICES)
+  # =========================================================================
+
+  # [C# .NET 8 + gRPC] Dịch vụ 1: Quản lý Người dùng & Xác thực PBKDF2
+  dichvu-nguoidung:
+    build:
+      context: ./DichVuQuanLyNguoiDung
+    container_name: cinego-dichvu-nguoidung
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      HTTP_PORT: "5244"
+      GRPC_PORT: "6244"
+      JWT_SECRET: "${JWT_SECRET:-CineGo-Polyglot-SOA-gRPC-JWT-Secret-Key-2026-32Bytes!}"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CSDL_DatVeXemPhim;User Id=cinego_app;Password=CineGo@2026!;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    ports:
+      - "5244:5244"
+      - "6244:6244"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # [Python FastAPI + gRPC] Dịch vụ 2: Quản lý Phim, Thể loại & Đánh giá 5 sao
+  dichvu-phim:
+    build:
+      context: ./DichVuQuanLyPhim
+    container_name: cinego-dichvu-phim
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5081"
+      GRPC_PORT: "6081"
+      SQL_SERVER: "sqlserver,1433"
+      SQL_DATABASE: "CSDL_DatVeXemPhim"
+      SQL_USER: "cinego_app"
+      SQL_PASSWORD: "${APP_DB_PASSWORD:-CineGo@2026!}"
+      ODBC_DRIVER: "ODBC Driver 18 for SQL Server"
+    ports:
+      - "5081:5081"
+      - "6081:6081"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # [Python FastAPI + gRPC] Dịch vụ 3: Suất chiếu, 5 Phòng chiếu CineGo & Sơ đồ Ghế (SuatChieuGrpc)
+  dichvu-suatchieu:
+    build:
+      context: ./DichVuQuanLySuatChieu
+    container_name: cinego-dichvu-suatchieu
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5053"
+      GRPC_PORT: "6053"
+      SQL_SERVER: "sqlserver,1433"
+      SQL_DATABASE: "CSDL_DatVeXemPhim"
+      SQL_USER: "cinego_app"
+      SQL_PASSWORD: "${APP_DB_PASSWORD:-CineGo@2026!}"
+      ODBC_DRIVER: "ODBC Driver 18 for SQL Server"
+    ports:
+      - "5053:5053"
+      - "6053:6053"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # [C# .NET 8 + gRPC] Dịch vụ 4: Đặt vé, gọi gRPC giữ ghế sang Python & phát hành Vé QR (DatVeGrpc)
+  dichvu-datve:
+    build:
+      context: ./DichVuDatVe
+    container_name: cinego-dichvu-datve
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      dichvu-suatchieu:
+        condition: service_started
+    environment:
+      HTTP_PORT: "5086"
+      GRPC_PORT: "6086"
+      SUATCHIEU_GRPC_URL: "http://dichvu-suatchieu:6053"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CSDL_DatVeXemPhim;User Id=cinego_app;Password=CineGo@2026!;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    ports:
+      - "5086:5086"
+      - "6086:6086"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # [Node.js Express + gRPC] Dịch vụ 5: Thông báo hộp thư (ThongBaoGrpc)
+  dichvu-thongbao:
+    build:
+      context: ./DichVuThongBao
+    container_name: cinego-dichvu-thongbao
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5089"
+      GRPC_PORT: "6089"
+      SQL_HOST: "sqlserver"
+      SQL_PORT: "1433"
+      SQL_DATABASE: "CSDL_DatVeXemPhim"
+      SQL_USER: "cinego_app"
+      SQL_PASSWORD: "${APP_DB_PASSWORD:-CineGo@2026!}"
+    ports:
+      - "5089:5089"
+      - "6089:6089"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # [Node.js Express + gRPC] Dịch vụ 6: Thanh toán & gọi gRPC sang C# DatVeGrpc + Node ThongBaoGrpc
+  dichvu-thanhtoan:
+    build:
+      context: ./DichVuThanhToan
+    container_name: cinego-dichvu-thanhtoan
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      dichvu-datve:
+        condition: service_started
+      dichvu-thongbao:
+        condition: service_started
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "5087"
+      GRPC_PORT: "6087"
+      DATVE_GRPC_ADDR: "dichvu-datve:6086"
+      THONGBAO_GRPC_ADDR: "dichvu-thongbao:6089"
+      SQL_HOST: "sqlserver"
+      SQL_PORT: "1433"
+      SQL_DATABASE: "CSDL_DatVeXemPhim"
+      SQL_USER: "cinego_app"
+      SQL_PASSWORD: "${APP_DB_PASSWORD:-CineGo@2026!}"
+    ports:
+      - "5087:5087"
+      - "6087:6087"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # =========================================================================
+  # 3. CỔNG KẾT NỐI API GATEWAY (REST-TO-gRPC TRANSCODER & gRPC AGGREGATOR)
+  # =========================================================================
+  congketnoiapi:
+    build:
+      context: ./CongKetNoiAPI
+    container_name: cinego-api-gateway
+    depends_on:
+      - dichvu-nguoidung
+      - dichvu-datve
+      - dichvu-phim
+      - dichvu-suatchieu
+      - dichvu-thanhtoan
+      - dichvu-thongbao
+    environment:
+      ASPNETCORE_URLS: "http://+:5005"
+      JWT_SECRET: "${JWT_SECRET:-CineGo-Polyglot-SOA-gRPC-JWT-Secret-Key-2026-32Bytes!}"
+      Microservices__NguoiDung__BaseUrl: "http://dichvu-nguoidung:5244"
+      Microservices__NguoiDung__GrpcUrl: "http://dichvu-nguoidung:6244"
+      Microservices__Phim__BaseUrl: "http://dichvu-phim:5081"
+      Microservices__Phim__GrpcUrl: "http://dichvu-phim:6081"
+      Microservices__DanhGia__BaseUrl: "http://dichvu-phim:5081"
+      Microservices__DanhGia__GrpcUrl: "http://dichvu-phim:6081"
+      Microservices__SuatChieu__BaseUrl: "http://dichvu-suatchieu:5053"
+      Microservices__SuatChieu__GrpcUrl: "http://dichvu-suatchieu:6053"
+      Microservices__PhongChieu__BaseUrl: "http://dichvu-suatchieu:5053"
+      Microservices__PhongChieu__GrpcUrl: "http://dichvu-suatchieu:6053"
+      Microservices__Ghe__BaseUrl: "http://dichvu-suatchieu:5053"
+      Microservices__Ghe__GrpcUrl: "http://dichvu-suatchieu:6053"
+      Microservices__DatVe__BaseUrl: "http://dichvu-datve:5086"
+      Microservices__DatVe__GrpcUrl: "http://dichvu-datve:6086"
+      Microservices__VeDienTu__BaseUrl: "http://dichvu-datve:5086"
+      Microservices__VeDienTu__GrpcUrl: "http://dichvu-datve:6086"
+      Microservices__ThanhToan__BaseUrl: "http://dichvu-thanhtoan:5087"
+      Microservices__ThanhToan__GrpcUrl: "http://dichvu-thanhtoan:6087"
+      Microservices__ThongBao__BaseUrl: "http://dichvu-thongbao:5089"
+      Microservices__ThongBao__GrpcUrl: "http://dichvu-thongbao:6089"
+    ports:
+      - "5005:5005"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  # =========================================================================
+  # 4. TẦNG GIAO DIỆN NGƯỜI DÙNG (SOA CONSUMERS - MVC WEB CLIENTS)
+  # =========================================================================
+  giaodien-khachhang:
+    build:
+      context: ./GiaoDienKhachHang
+    container_name: cinego-web-khachhang
+    depends_on:
+      - congketnoiapi
+    environment:
+      ASPNETCORE_URLS: "http://+:5254"
+      ApiGateway__BaseUrl: "http://congketnoiapi:5005"
+    volumes:
+      - ./Ảnh:/app/Ảnh
+    ports:
+      - "5254:5254"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+  giaodien-quantri:
+    build:
+      context: ./GiaoDienQuanTri
+    container_name: cinego-web-quantri
+    depends_on:
+      - congketnoiapi
+    environment:
+      ASPNETCORE_URLS: "http://+:5074"
+      ApiGateway__BaseUrl: "http://congketnoiapi:5005"
+    volumes:
+      - ./Ảnh:/app/Ảnh
+    ports:
+      - "5074:5074"
+    networks:
+      - cinego-net
+    restart: unless-stopped
+
+networks:
+  cinego-net:
+    driver: bridge
+
+volumes:
+  cinego_mssql_data:

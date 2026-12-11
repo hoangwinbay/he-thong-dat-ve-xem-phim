@@ -14,7 +14,8 @@ namespace DichVuQuanLyNguoiDung.DTOs
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Mật khẩu không được để trống")]
-        [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
+        [MinLength(8, ErrorMessage = "Mật khẩu tối thiểu 8 ký tự")]
+        [MaxLength(100, ErrorMessage = "Mật khẩu tối đa 100 ký tự")]
         public string MatKhau { get; set; } = string.Empty;
 
         [MaxLength(15)]
@@ -55,7 +56,8 @@ namespace DichVuQuanLyNguoiDung.DTOs
         public string MatKhauCu { get; set; } = string.Empty;
 
         [Required]
-        [MinLength(6)]
+        [MinLength(8, ErrorMessage = "Mật khẩu mới tối thiểu 8 ký tự")]
+        [MaxLength(100, ErrorMessage = "Mật khẩu mới tối đa 100 ký tự")]
         public string MatKhauMoi { get; set; } = string.Empty;
     }
 

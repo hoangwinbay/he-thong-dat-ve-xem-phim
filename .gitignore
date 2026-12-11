@@ -30,3 +30,13 @@ bld/
 *.nupkg
 .DS_Store
 Thumbs.db
+
+## Node.js / Python / Office / Runtime
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+~$*
+.env
+*.tmp
+CongKetNoiAPI/logs/

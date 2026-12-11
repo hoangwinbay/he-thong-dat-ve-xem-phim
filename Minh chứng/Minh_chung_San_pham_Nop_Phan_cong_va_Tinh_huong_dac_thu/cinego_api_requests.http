@@ -1,0 +1,94 @@
+### Biến môi trường mẫu (VS Code REST Client)
+@baseUrl = http://127.0.0.1:5005
+@cid = CID-REST-DEMO-2026
+
+### 1. Kiểm tra Health 6 dịch vụ gRPC qua Gateway
+GET {{baseUrl}}/api/gateway/health
+
+### 2. Đăng nhập Khách hàng (buituananh@gmail.com) để lấy JWT
+# @name loginKH
+POST {{baseUrl}}/api/nguoidung/dang-nhap
+Content-Type: application/json
+
+{
+  "email": "buituananh@gmail.com",
+  "matKhau": "123456"
+}
+
+### 3. Đăng nhập Nhân viên (nhanvien@cinego.vn) để lấy JWT
+# @name loginNV
+POST {{baseUrl}}/api/nguoidung/dang-nhap
+Content-Type: application/json
+
+{
+  "email": "nhanvien@cinego.vn",
+  "matKhau": "123456"
+}
+
+### 4. Xem sơ đồ ghế suất chiếu #1
+GET {{baseUrl}}/api/ghe/suat-chieu/1
+
+### 5. Đặt vé giữ ghế 10 phút (C# DichVuDatVe -> Python SuatChieuGrpc)
+POST {{baseUrl}}/api/datve
+Authorization: Bearer {{loginKH.response.body.token}}
+X-Correlation-Id: {{cid}}
+X-Idempotency-Key: BOOK-REST-001
+Content-Type: application/json
+
+{
+  "maNguoiDung": 4,
+  "maSuatChieu": 1,
+  "danhSachMaGheSuatChieu": [15]
+}
+
+### 6. Gia hạn giữ ghế +5 phút (Chỉ hợp lệ khi ChoThanhToan)
+POST {{baseUrl}}/api/datve/1/gia-han
+Authorization: Bearer {{loginKH.response.body.token}}
+
+### 7. Thanh toán mô phỏng Lỗi giữa quy trình -> Xử lý bù về ThatBai (422)
+POST {{baseUrl}}/api/thanhtoan/tao-giao-dich
+Authorization: Bearer {{loginKH.response.body.token}}
+X-Correlation-Id: {{cid}}
+X-Simulate-Fault: mid-process-fail
+Content-Type: application/json
+
+{
+  "maDatVe": 1,
+  "phuongThuc": "VNPAY"
+}
+
+### 8. Thanh toán mô phỏng Chậm phản hồi -> Lưu trạng thái chưa rõ ChoXuLy (202 Accepted)
+POST {{baseUrl}}/api/thanhtoan/tao-giao-dich
+Authorization: Bearer {{loginKH.response.body.token}}
+X-Correlation-Id: {{cid}}
+X-Simulate-Fault: slow-timeout-after-commit
+Content-Type: application/json
+
+{
+  "maDatVe": 1,
+  "phuongThuc": "VNPAY"
+}
+
+### 9. Tra cứu kết quả giao dịch đang ChoXuLy & Đối soát đồng bộ hóa
+GET {{baseUrl}}/api/thanhtoan/tra-cuu?maDatVe=1
+Authorization: Bearer {{loginKH.response.body.token}}
+
+###
+POST {{baseUrl}}/api/thanhtoan/doi-soat/1
+Authorization: Bearer {{loginKH.response.body.token}}
+X-Correlation-Id: {{cid}}
+
+### 10. Thanh toán bình thường & Kiểm tra lặp Idempotency (Gửi 2 lần cùng Key)
+POST {{baseUrl}}/api/thanhtoan/tao-giao-dich
+Authorization: Bearer {{loginKH.response.body.token}}
+X-Correlation-Id: {{cid}}
+X-Idempotency-Key: PAY-REST-ORDER-1
+Content-Type: application/json
+
+{
+  "maDatVe": 1,
+  "phuongThuc": "VNPAY"
+}
+
+### 11. Tra cứu nhật ký phân tán theo Correlation ID
+GET {{baseUrl}}/api/gateway/traces/{{cid}}

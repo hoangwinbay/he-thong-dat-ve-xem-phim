@@ -43,6 +43,10 @@ namespace GiaoDienKhachHang.Controllers
             HttpContext.Session.SetString("HoTen", user.HoTen);
             HttpContext.Session.SetString("Email", user.Email);
             HttpContext.Session.SetString("VaiTro", user.VaiTro);
+            if (!string.IsNullOrWhiteSpace(user.AccessToken))
+            {
+                HttpContext.Session.SetString("AccessToken", user.AccessToken);
+            }
 
             TempData["Success"] = $"Chào mừng bạn trở lại, {user.HoTen}!";
 
@@ -55,18 +59,38 @@ namespace GiaoDienKhachHang.Controllers
         }
 
         [HttpGet]
-        public IActionResult DangKy()
+        public IActionResult DangKy(string? returnUrl)
         {
+            ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DangKy(string hoTen, string email, string matKhau, string? soDienThoai)
+        public async Task<IActionResult> DangKy(string hoTen, string email, string matKhau, string? soDienThoai, string? returnUrl)
         {
+            ViewBag.HoTen = hoTen;
+            ViewBag.Email = email;
+            ViewBag.SoDienThoai = soDienThoai;
+            ViewBag.ReturnUrl = returnUrl;
+
             if (string.IsNullOrWhiteSpace(hoTen) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(matKhau))
             {
-                ViewBag.Error = "Vui lòng nhập họ tên, email và mật khẩu.";
+                ViewBag.Error = "Vui lòng nhập đầy đủ họ tên, email và mật khẩu.";
+                return View();
+            }
+
+            var emailError = ValidateEmailFormat(email);
+            if (emailError != null)
+            {
+                ViewBag.Error = emailError;
+                return View();
+            }
+
+            var passwordError = ValidateStrongPassword(matKhau);
+            if (passwordError != null)
+            {
+                ViewBag.Error = passwordError;
                 return View();
             }
 
@@ -82,8 +106,16 @@ namespace GiaoDienKhachHang.Controllers
             HttpContext.Session.SetString("HoTen", user.HoTen);
             HttpContext.Session.SetString("Email", user.Email);
             HttpContext.Session.SetString("VaiTro", user.VaiTro);
+            if (!string.IsNullOrWhiteSpace(user.AccessToken))
+            {
+                HttpContext.Session.SetString("AccessToken", user.AccessToken);
+            }
 
             TempData["Success"] = "Đăng ký tài khoản thành công!";
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return Redirect(returnUrl);
+            }
             return RedirectToAction("Index", "TrangChu");
         }
 
@@ -135,9 +167,10 @@ namespace GiaoDienKhachHang.Controllers
             var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
             if (!maNguoiDung.HasValue) return RedirectToAction("DangNhap");
 
-            if (string.IsNullOrWhiteSpace(matKhauMoi) || matKhauMoi.Length < 6)
+            var pwError = ValidateStrongPassword(matKhauMoi);
+            if (pwError != null)
             {
-                TempData["Error"] = "Mật khẩu mới phải từ 6 ký tự trở lên.";
+                TempData["Error"] = pwError;
                 return RedirectToAction("ThongTinCaNhan");
             }
 
@@ -156,6 +189,54 @@ namespace GiaoDienKhachHang.Controllers
 
             TempData["Success"] = "Đổi mật khẩu thành công!";
             return RedirectToAction("ThongTinCaNhan");
+        }
+
+        private static string? ValidateEmailFormat(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return "Email không được để trống.";
+
+            var trimmed = email.Trim();
+            if (trimmed.Length > 150)
+                return "Email không được vượt quá 150 ký tự.";
+
+            if (trimmed.Any(char.IsWhiteSpace) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"))
+                return "Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).";
+
+            var parts = trimmed.Split('@');
+            if (parts.Length != 2 ||
+                trimmed.Contains("..", StringComparison.Ordinal) ||
+                parts[0].StartsWith('.') || parts[0].EndsWith('.') ||
+                parts[1].StartsWith('.') || parts[1].EndsWith('.') ||
+                parts[1].StartsWith('-') || parts[1].EndsWith('-'))
+                return "Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).";
+
+            return null;
+        }
+
+        private static string? ValidateStrongPassword(string? password)
+        {
+            if (string.IsNullOrEmpty(password))
+                return "Mật khẩu không được để trống.";
+
+            var missing = new List<string>();
+            if (password.Length < 8 || password.Length > 100)
+                missing.Add("từ 8 đến 100 ký tự");
+            if (password.Any(char.IsWhiteSpace))
+                missing.Add("không chứa khoảng trắng");
+            if (!password.Any(c => c >= 'a' && c <= 'z'))
+                missing.Add("ít nhất 1 chữ thường (a-z)");
+            if (!password.Any(c => c >= 'A' && c <= 'Z'))
+                missing.Add("ít nhất 1 chữ hoa (A-Z)");
+            if (!password.Any(c => c >= '0' && c <= '9'))
+                missing.Add("ít nhất 1 chữ số (0-9)");
+            if (!password.Any(c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c)))
+                missing.Add("ít nhất 1 ký tự đặc biệt (!@#$%^&*...)");
+
+            return missing.Count > 0
+                ? $"Mật khẩu chưa đạt yêu cầu: cần {string.Join(", ", missing)}."
+                : null;
         }
     }
 }

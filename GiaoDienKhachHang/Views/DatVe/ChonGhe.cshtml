@@ -24,7 +24,7 @@
                 </span>
                 <h4 class="fw-bold text-dark mb-1 text-uppercase">CHỌN VỊ TRÍ GHẾ NGỒI</h4>
                 <div class="text-muted small mb-4">
-                    @Model.PhongChieu?.RapChieu?.TenRap - <strong>@Model.PhongChieu?.TenPhong</strong>
+                    @GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap - <strong>@Model.PhongChieu?.TenPhong</strong>
                     (@Model.NgayChieu.ToString("dd/MM/yyyy") lúc @Model.GioBatDau.ToString(@"hh\:mm"))
                 </div>
 
@@ -119,7 +119,7 @@
                 </div>
 
                 <div class="small text-secondary d-flex flex-column gap-2 mb-3 border-bottom pb-3">
-                    <div><span class="text-muted">Cụm rạp:</span> <strong class="text-dark">@Model.PhongChieu?.RapChieu?.TenRap</strong></div>
+                    <div><span class="text-muted">Rạp chiếu:</span> <strong class="text-dark">@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</strong></div>
                     <div><span class="text-muted">Phòng chiếu:</span> <strong class="text-dark">@Model.PhongChieu?.TenPhong</strong></div>
                     <div><span class="text-muted">Suất chiếu:</span> <strong class="text-pink-bold">@Model.GioBatDau.ToString(@"hh\:mm")</strong> - Ngày @Model.NgayChieu.ToString("dd/MM/yyyy")</div>
                     <div><span class="text-muted">Ghế đã chọn:</span> <span id="lblGheChon" class="fw-bold text-pink-bold">Chưa chọn ghế</span></div>

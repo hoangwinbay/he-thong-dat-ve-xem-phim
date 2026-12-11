@@ -15,10 +15,17 @@ namespace GiaoDienKhachHang.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(int maDatVe)
         {
-            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
-            if (datVe == null)
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
             {
-                TempData["Error"] = "Không tìm thấy đơn đặt vé cần thanh toán.";
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản để thanh toán đơn đặt vé!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(Index), "ThanhToan", new { maDatVe }) });
+            }
+
+            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
+            if (datVe == null || datVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Không tìm thấy đơn đặt vé hoặc bạn không có quyền xem thông tin vé của người khác.";
                 return RedirectToAction("Index", "LichSuDatVe");
             }
 
@@ -37,17 +44,24 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction("Index", "LichSuDatVe");
             }
 
-            return View(datVe);
+            return View("ThanhToan", datVe);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> XuLyThanhToan(int maDatVe, string phuongThuc)
         {
-            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
-            if (datVe == null)
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
             {
-                TempData["Error"] = "Không tìm thấy đơn đặt vé.";
+                TempData["Error"] = "Vui lòng đăng nhập tài khoản để thực hiện thanh toán!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(Index), "ThanhToan", new { maDatVe }) });
+            }
+
+            var datVe = await _gateway.GetDatVeByIdAsync(maDatVe);
+            if (datVe == null || datVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Không tìm thấy đơn đặt vé hoặc bạn không có quyền thanh toán đơn của người khác.";
                 return RedirectToAction("Index", "LichSuDatVe");
             }
 
@@ -59,7 +73,6 @@ namespace GiaoDienKhachHang.Controllers
 
             string phuongThucChuan = string.IsNullOrWhiteSpace(phuongThuc) ? "VNPAY" : phuongThuc;
 
-            // 1. Gọi Dịch vụ Thanh toán tạo giao dịch & cập nhật trạng thái đơn/ghế
             var ttResult = await _gateway.TaoGiaoDichThanhToanAsync(maDatVe, phuongThucChuan);
             if (!ttResult.Success || ttResult.Data == null)
             {
@@ -67,25 +80,33 @@ namespace GiaoDienKhachHang.Controllers
                 return RedirectToAction(nameof(Index), new { maDatVe });
             }
 
-            // 2. Gọi Dịch vụ Vé điện tử phát hành vé & mã QR
-            await _gateway.PhatHanhVeAsync(maDatVe);
-
-            // 3. Gọi Dịch vụ Thông báo gửi biên lai cho khách hàng
-            await _gateway.GuiThongBaoAsync(
-                datVe.MaNguoiDung,
-                $"Đặt vé thành công đơn #{datVe.MaDatVe}!",
-                $"Giao dịch thanh toán {datVe.TongTien:N0} đ thành công qua {phuongThucChuan}. Vé điện tử và mã QR đã được tạo sẵn trong mục Vé Điện Tử. Chúc quý khách xem phim vui vẻ!");
-
+            // Lưu ý kiến trúc gRPC: Khi DichVuThanhToan (Node.js :6087) xử lý giao dịch thành công,
+            // chính DichVuThanhToan đã trực tiếp gọi gRPC Liên dịch vụ sang DichVuDatVe (C# :6086)
+            // để chốt đơn + khóa ghế DaDat (qua Python :6053) + phát hành Vé điện tử QR,
+            // đồng thời gọi gRPC sang DichVuThongBao (Node.js :6089) để gửi thông báo hộp thư!
             return RedirectToAction(nameof(ThanhCong), new { id = ttResult.Data.MaThanhToan });
         }
 
         [HttpGet]
         public async Task<IActionResult> ThanhCong(int id)
         {
+            var maNguoiDung = HttpContext.Session.GetInt32("MaNguoiDung");
+            if (!maNguoiDung.HasValue)
+            {
+                TempData["Error"] = "Vui lòng đăng nhập để xem thông tin thanh toán vé!";
+                return RedirectToAction("DangNhap", "TaiKhoan", new { returnUrl = Url.Action(nameof(ThanhCong), "ThanhToan", new { id }) });
+            }
+
             var thanhToan = await _gateway.GetThanhToanByIdAsync(id);
             if (thanhToan == null) return NotFound();
 
             thanhToan.DatVe = await _gateway.GetDatVeByIdAsync(thanhToan.MaDatVe);
+            if (thanhToan.DatVe == null || thanhToan.DatVe.MaNguoiDung != maNguoiDung.Value)
+            {
+                TempData["Error"] = "Bạn chỉ được xem thông tin hóa đơn và vé của chính mình.";
+                return RedirectToAction("Index", "LichSuDatVe");
+            }
+
             return View(thanhToan);
         }
     }

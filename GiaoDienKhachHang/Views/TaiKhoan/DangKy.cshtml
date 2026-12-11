@@ -1,6 +1,10 @@
 @{
     ViewData["Title"] = "Đăng ký thành viên - CineGo";
     string? error = ViewBag.Error as string;
+    string? returnUrl = ViewBag.ReturnUrl as string;
+    string? hoTenVal = ViewBag.HoTen as string;
+    string? emailVal = ViewBag.Email as string;
+    string? soDienThoaiVal = ViewBag.SoDienThoai as string;
 }
 
 <div class="container py-5">
@@ -22,22 +26,28 @@
                     </div>
                 }
 
-                <form asp-action="DangKy" method="post">
+                <div id="clientValidationAlert" class="alert alert-danger py-2 small border-0 rounded-3 d-none"></div>
+
+                <form asp-action="DangKy" method="post" id="registerForm" novalidate>
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
 
                     <div class="mb-3">
-                        <label class="form-label text-dark small fw-bold">Họ và tên</label>
+                        <label class="form-label text-dark small fw-bold">Họ và tên <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border text-muted"><i class="bi bi-person"></i></span>
-                            <input type="text" name="hoTen" class="form-control bg-white border text-dark" placeholder="Nguyễn Văn A" required />
+                            <input type="text" name="hoTen" id="hoTenInput" value="@hoTenVal" class="form-control bg-white border text-dark" placeholder="Nguyễn Văn A" maxlength="100" required />
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-dark small fw-bold">Địa chỉ Email</label>
+                        <label class="form-label text-dark small fw-bold">Địa chỉ Email <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border text-muted"><i class="bi bi-envelope"></i></span>
-                            <input type="email" name="email" class="form-control bg-white border text-dark" placeholder="nguyenvana@gmail.com" required />
+                            <input type="email" name="email" id="emailInput" value="@emailVal" class="form-control bg-white border text-dark" placeholder="nguyenvana@gmail.com" maxlength="150" required />
+                        </div>
+                        <div id="emailFeedback" class="form-text small text-muted">
+                            Ví dụ: tennguoidung@gmail.com (không chứa khoảng trắng, phải có tên miền hợp lệ).
                         </div>
                     </div>
 
@@ -45,15 +55,29 @@
                         <label class="form-label text-dark small fw-bold">Số điện thoại</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border text-muted"><i class="bi bi-phone"></i></span>
-                            <input type="tel" name="soDienThoai" class="form-control bg-white border text-dark" placeholder="0912345678" />
+                            <input type="tel" name="soDienThoai" id="phoneInput" value="@soDienThoaiVal" class="form-control bg-white border text-dark" placeholder="0912345678" maxlength="15" />
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label text-dark small fw-bold">Mật khẩu</label>
+                        <label class="form-label text-dark small fw-bold">Mật khẩu <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light border text-muted"><i class="bi bi-lock"></i></span>
-                            <input type="password" name="matKhau" class="form-control bg-white border text-dark" placeholder="Tối thiểu 6 ký tự..." required />
+                            <input type="password" name="matKhau" id="matKhauInput" class="form-control bg-white border text-dark" placeholder="Tối thiểu 8 ký tự, chữ hoa, thường, số, ký tự đặc biệt" maxlength="100" required />
+                            <button type="button" class="btn btn-outline-secondary" id="togglePasswordBtn" title="Hiện/Ẩn mật khẩu">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                        <div class="mt-2 p-2 bg-light rounded-2 border small">
+                            <div class="fw-semibold text-dark mb-1">Yêu cầu mật khẩu mạnh:</div>
+                            <ul class="list-unstyled mb-0 row g-1" id="passwordChecklist">
+                                <li class="col-6 text-muted" data-rule="length"><i class="bi bi-circle me-1"></i>Từ 8 đến 100 ký tự</li>
+                                <li class="col-6 text-muted" data-rule="lower"><i class="bi bi-circle me-1"></i>Ít nhất 1 chữ thường (a-z)</li>
+                                <li class="col-6 text-muted" data-rule="upper"><i class="bi bi-circle me-1"></i>Ít nhất 1 chữ hoa (A-Z)</li>
+                                <li class="col-6 text-muted" data-rule="digit"><i class="bi bi-circle me-1"></i>Ít nhất 1 chữ số (0-9)</li>
+                                <li class="col-6 text-muted" data-rule="special"><i class="bi bi-circle me-1"></i>Ít nhất 1 ký tự đặc biệt</li>
+                                <li class="col-6 text-muted" data-rule="nospace"><i class="bi bi-circle me-1"></i>Không chứa khoảng trắng</li>
+                            </ul>
                         </div>
                     </div>
 
@@ -63,10 +87,130 @@
 
                     <div class="text-center text-muted small">
                         Đã có tài khoản?
-                        <a asp-action="DangNhap" class="fw-bold text-pink-bold text-decoration-none">Đăng nhập</a>
+                        <a asp-action="DangNhap" asp-route-returnUrl="@returnUrl" class="fw-bold text-pink-bold text-decoration-none">Đăng nhập</a>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        const form = document.getElementById("registerForm");
+        const hoTenInput = document.getElementById("hoTenInput");
+        const emailInput = document.getElementById("emailInput");
+        const emailFeedback = document.getElementById("emailFeedback");
+        const pwInput = document.getElementById("matKhauInput");
+        const toggleBtn = document.getElementById("togglePasswordBtn");
+        const toggleIcon = document.getElementById("togglePasswordIcon");
+        const alertBox = document.getElementById("clientValidationAlert");
+        const checklist = document.getElementById("passwordChecklist");
+
+        const emailRegex = /^[A-Za-z0-9._%+-]+@@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+        function isValidEmail(val) {
+            const trimmed = (val || "").trim();
+            if (!trimmed || trimmed.length > 150 || /\s/.test(trimmed)) return false;
+            if (!emailRegex.test(trimmed) || trimmed.includes("..")) return false;
+            const parts = trimmed.split("@@");
+            if (parts.length !== 2) return false;
+            const [localPart, domainPart] = parts;
+            if (localPart.startsWith(".") || localPart.endsWith(".") ||
+                domainPart.startsWith(".") || domainPart.endsWith(".") ||
+                domainPart.startsWith("-") || domainPart.endsWith("-")) {
+                return false;
+            }
+            return true;
+        }
+
+        function evaluatePassword(pw) {
+            return {
+                length: pw.length >= 8 && pw.length <= 100,
+                lower: /[a-z]/.test(pw),
+                upper: /[A-Z]/.test(pw),
+                digit: /[0-9]/.test(pw),
+                special: /[^A-Za-z0-9\s]/.test(pw),
+                nospace: pw.length > 0 && !/\s/.test(pw)
+            };
+        }
+
+        function renderChecklist() {
+            const pw = pwInput.value || "";
+            const state = evaluatePassword(pw);
+            checklist.querySelectorAll("li[data-rule]").forEach(li => {
+                const rule = li.getAttribute("data-rule");
+                const passed = !!state[rule];
+                const icon = li.querySelector("i");
+                li.classList.remove("text-muted", "text-success", "text-danger", "fw-semibold");
+                icon.className = "bi me-1";
+                if (!pw) {
+                    li.classList.add("text-muted");
+                    icon.classList.add("bi-circle");
+                } else if (passed) {
+                    li.classList.add("text-success", "fw-semibold");
+                    icon.classList.add("bi-check-circle-fill");
+                } else {
+                    li.classList.add("text-danger");
+                    icon.classList.add("bi-x-circle-fill");
+                }
+            });
+            return state;
+        }
+
+        function renderEmailFeedback() {
+            const val = emailInput.value || "";
+            if (!val.trim()) {
+                emailFeedback.className = "form-text small text-muted";
+                emailFeedback.textContent = "Ví dụ: tennguoidung@gmail.com (không chứa khoảng trắng, phải có tên miền hợp lệ).";
+                emailInput.classList.remove("is-valid", "is-invalid");
+                return false;
+            }
+            const ok = isValidEmail(val);
+            emailInput.classList.toggle("is-valid", ok);
+            emailInput.classList.toggle("is-invalid", !ok);
+            emailFeedback.className = ok ? "form-text small text-success" : "form-text small text-danger";
+            emailFeedback.textContent = ok
+                ? "Email hợp lệ."
+                : "Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).";
+            return ok;
+        }
+
+        toggleBtn.addEventListener("click", function () {
+            const isPw = pwInput.type === "password";
+            pwInput.type = isPw ? "text" : "password";
+            toggleIcon.className = isPw ? "bi bi-eye-slash" : "bi bi-eye";
+        });
+
+        emailInput.addEventListener("input", renderEmailFeedback);
+        pwInput.addEventListener("input", renderChecklist);
+
+        if (emailInput.value) renderEmailFeedback();
+
+        form.addEventListener("submit", function (e) {
+            const errors = [];
+            if (!hoTenInput.value.trim()) {
+                errors.push("Vui lòng nhập họ và tên.");
+            }
+            if (!isValidEmail(emailInput.value)) {
+                renderEmailFeedback();
+                errors.push("Email không đúng định dạng hợp lệ (ví dụ: tennguoidung@domain.com).");
+            }
+            const pw = pwInput.value || "";
+            const st = renderChecklist();
+            if (!pw || !st.length || !st.lower || !st.upper || !st.digit || !st.special || !st.nospace) {
+                errors.push("Mật khẩu phải từ 8-100 ký tự, không chứa khoảng trắng và gồm chữ thường, chữ hoa, chữ số, ký tự đặc biệt.");
+            }
+
+            if (errors.length > 0) {
+                e.preventDefault();
+                alertBox.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>' + errors.join(" ");
+                alertBox.classList.remove("d-none");
+            } else {
+                alertBox.classList.add("d-none");
+            }
+        });
+    })();
+</script>
+}

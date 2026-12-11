@@ -1,17 +1,34 @@
 using Microsoft.Extensions.FileProviders;
+using GiaoDienQuanTri.Filters;
 using GiaoDienQuanTri.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Cấu hình HTTP Client gọi tới API Gateway (CongKetNoiAPI) theo kiến trúc SOA
+// Cấu hình HTTP Client gọi tới API Gateway (CongKetNoiAPI) kèm JWT Bearer & Correlation-ID
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<GatewayAuthHeaderHandler>();
 builder.Services.AddHttpClient<SoaGatewayClient>(client =>
 {
-    var baseUrl = builder.Configuration["ApiGateway:BaseUrl"] ?? "http://localhost:5000";
+    var baseUrl = builder.Configuration["ApiGateway:BaseUrl"] ?? "http://localhost:5005";
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     client.Timeout = TimeSpan.FromSeconds(20);
+}).AddHttpMessageHandler<GatewayAuthHeaderHandler>();
+
+// Cấu hình Session riêng biệt cho cổng Quản trị (không xung đột cookie với cổng Khách hàng trên localhost)
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = ".CineGo.Admin.Session";
+    options.IdleTimeout = TimeSpan.FromHours(2);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
 });
 
-builder.Services.AddControllersWithViews();
+// Áp dụng bộ lọc bắt buộc Đăng nhập & Kiểm tra đúng Vai trò trên toàn bộ GiaoDienQuanTri
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add<AdminRoleAuthFilter>();
+});
 
 var app = builder.Build();
 
@@ -24,8 +41,12 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-// Phục vụ ảnh poster phim trực tiếp từ folder Ảnh/ ở thư mục gốc
+// Phục vụ ảnh poster phim từ folder Ảnh/ (hỗ trợ cả chạy trực tiếp ở thư mục cha lẫn Docker volume /app/Ảnh)
 var anhPath = Path.Combine(builder.Environment.ContentRootPath, "..", "Ảnh");
+if (!Directory.Exists(anhPath))
+{
+    anhPath = Path.Combine(builder.Environment.ContentRootPath, "Ảnh");
+}
 if (Directory.Exists(anhPath))
 {
     app.UseStaticFiles(new StaticFileOptions
@@ -40,6 +61,8 @@ if (Directory.Exists(anhPath))
 }
 
 app.UseRouting();
+
+app.UseSession();
 
 app.UseAuthorization();
 

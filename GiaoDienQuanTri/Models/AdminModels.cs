@@ -20,6 +20,8 @@ namespace GiaoDienQuanTri.Models
         public string VaiTro { get; set; } = "KhachHang";
         public DateTime NgayTao { get; set; } = DateTime.Now;
         public bool TrangThai { get; set; } = true;
+        [NotMapped]
+        public string? AccessToken { get; set; }
     }
 
     [Table("Phim")]
@@ -69,5 +71,96 @@ namespace GiaoDienQuanTri.Models
         public virtual Phim? Phim { get; set; }
         public int MaTheLoai { get; set; }
         public virtual TheLoai? TheLoai { get; set; }
+    }
+
+    // ======================== QUẢN LÝ ĐẶT VÉ & VÉ ĐIỆN TỬ (SOA DTOs) ========================
+    public class DonDatVeAdmin
+    {
+        public int MaDatVe { get; set; }
+        public int MaNguoiDung { get; set; }
+        public string TenNguoiDung { get; set; } = string.Empty;
+        public string EmailNguoiDung { get; set; } = string.Empty;
+        public string? SoDienThoai { get; set; }
+
+        public int MaSuatChieu { get; set; }
+        public int MaPhim { get; set; }
+        public string TenPhim { get; set; } = string.Empty;
+        public string? PosterPhim { get; set; }
+        public string TenPhong { get; set; } = string.Empty;
+        public DateTime NgayChieu { get; set; }
+        public TimeSpan GioBatDau { get; set; }
+        public TimeSpan GioKetThuc { get; set; }
+
+        public DateTime NgayDat { get; set; }
+        public decimal TongTien { get; set; }
+        public string TrangThai { get; set; } = "ChoThanhToan";
+        public List<ChiTietGheAdmin> DanhSachGhe { get; set; } = new();
+    }
+
+    public class ChiTietGheAdmin
+    {
+        public int MaChiTiet { get; set; }
+        public int MaGheSuatChieu { get; set; }
+        public int MaGhe { get; set; }
+        public string HangGhe { get; set; } = string.Empty;
+        public int SoGhe { get; set; }
+        public string ViTriGhe => $"{HangGhe}{SoGhe}";
+        public string LoaiGhe { get; set; } = string.Empty;
+        public decimal DonGia { get; set; }
+    }
+
+    public class ThanhToanAdmin
+    {
+        public int MaThanhToan { get; set; }
+        public int MaDatVe { get; set; }
+        public string PhuongThuc { get; set; } = string.Empty;
+        public string? MaGiaoDich { get; set; }
+        public decimal SoTien { get; set; }
+        public DateTime NgayThanhToan { get; set; }
+        public string TrangThai { get; set; } = string.Empty;
+    }
+
+    public class VeDienTuAdmin
+    {
+        public int MaVe { get; set; }
+        public int MaChiTiet { get; set; }
+        public int MaDatVe { get; set; }
+        public string MaQR { get; set; } = string.Empty;
+        public DateTime NgayPhatHanh { get; set; }
+        public string TrangThai { get; set; } = "ChuaSuDung";
+        public DateTime? NgaySuDung { get; set; }
+        public string TenKhachHang { get; set; } = string.Empty;
+        public string EmailKhachHang { get; set; } = string.Empty;
+        public string? SoDienThoai { get; set; }
+        public string TenPhim { get; set; } = string.Empty;
+        public string TenPhong { get; set; } = string.Empty;
+        public DateTime NgayChieu { get; set; }
+        public TimeSpan GioBatDau { get; set; }
+        public string HangGhe { get; set; } = string.Empty;
+        public int SoGhe { get; set; }
+        public string ViTriGhe => $"{HangGhe}{SoGhe}";
+        public string LoaiGhe { get; set; } = string.Empty;
+        public decimal GiaVe { get; set; }
+    }
+
+    public class KetQuaSoatVeAdmin
+    {
+        public bool HopLe { get; set; }
+        public string ThongBao { get; set; } = string.Empty;
+        public int MaVe { get; set; }
+        public string MaQR { get; set; } = string.Empty;
+        public string TrangThai { get; set; } = string.Empty;
+        public DateTime? NgaySuDung { get; set; }
+        public int MaDatVe { get; set; }
+        public string TenKhachHang { get; set; } = string.Empty;
+        public string? SoDienThoai { get; set; }
+        public string TenPhim { get; set; } = string.Empty;
+        public string? PosterPhim { get; set; }
+        public string TenPhong { get; set; } = string.Empty;
+        public DateTime NgayChieu { get; set; }
+        public TimeSpan GioBatDau { get; set; }
+        public string ViTriGhe { get; set; } = string.Empty;
+        public string LoaiGhe { get; set; } = string.Empty;
+        public decimal GiaVe { get; set; }
     }
 }

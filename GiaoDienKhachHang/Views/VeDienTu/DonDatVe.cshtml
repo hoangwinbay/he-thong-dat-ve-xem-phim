@@ -4,7 +4,6 @@
     var suat = Model.SuatChieu;
     var phim = suat?.Phim;
     var phong = suat?.PhongChieu;
-    var rap = phong?.RapChieu;
 }
 
 <div class="container mt-4 mb-5">
@@ -50,7 +49,7 @@
                 <h4 class="fw-bold text-dark mb-2 text-uppercase">@phim?.TenPhim</h4>
                 <div class="text-muted small mb-1">
                     <i class="bi bi-geo-alt-fill text-pink-bold me-1"></i>
-                    <strong class="text-dark">@rap?.TenRap</strong> - @rap?.DiaChi
+                    <strong class="text-dark">@GiaoDienKhachHang.Models.ThongTinRapCineGo.TenRap</strong> - @GiaoDienKhachHang.Models.ThongTinRapCineGo.DiaChi
                 </div>
                 <div class="text-muted small mb-2">
                     <i class="bi bi-door-closed-fill text-primary me-1"></i>

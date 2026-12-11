@@ -822,3 +822,54 @@ a:hover {
     font-size: 12.5px;
     text-align: center;
 }
+
+/* ==========================================================================
+   POSTER BOX & TICKET CARD FIXES (Prevent High-Res Poster Overflow)
+   ========================================================================== */
+.beta-poster-box {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    padding-top: 0 !important;
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: #1a1a1a;
+}
+
+.beta-poster-box img {
+    position: absolute;
+    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
+    border-radius: 16px;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+a.beta-poster-box:hover img {
+    transform: scale(1.04);
+}
+
+.beta-brand-badge {
+    background-color: #ffffff;
+    color: var(--beta-pink);
+    font-weight: 900;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    display: inline-block;
+}
+
+.ticket-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ticket-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+}
+

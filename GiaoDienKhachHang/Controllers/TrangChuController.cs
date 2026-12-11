@@ -16,14 +16,9 @@ namespace GiaoDienKhachHang.Controllers
         {
             var dangChieu = (await _gateway.GetPhimsAsync("DangChieu")).Take(12).ToList();
             var sapChieu = (await _gateway.GetPhimsAsync("SapChieu")).Take(8).ToList();
-            var raps = (await _gateway.GetRapsAsync())
-                .Where(r => r.TrangThai)
-                .OrderBy(r => r.TenRap)
-                .ToList();
 
             ViewBag.DangChieu = dangChieu;
             ViewBag.SapChieu = sapChieu;
-            ViewBag.Raps = raps;
             return View();
         }
     }

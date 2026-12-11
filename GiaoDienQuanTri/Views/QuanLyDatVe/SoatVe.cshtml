@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Soát vé điện tử QR";
+    var ketQua = ViewBag.KetQua as GiaoDienQuanTri.Models.KetQuaSoatVeAdmin;
+    string maQR = ViewBag.MaQR as string ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">
+        <i class="bi bi-qr-code-scan text-pink-bold me-2"></i>Cổng Soát Vé Điện Tử QR - Rạp CineGo
+    </h3>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+        <i class="bi bi-arrow-left me-1"></i>Quản lý Đặt vé
+    </a>
+</div>
+
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3">
+                    Quét mã QR bằng máy quét hoặc nhập mã vé điện tử (ví dụ: <code>CINEGO-1-1-C3-2026</code>) để kiểm tra và xác nhận khách vào phòng chiếu.
+                </p>
+                <form asp-action="SoatVe" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-sm-9">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-qr-code text-pink-bold"></i></span>
+                            <input type="text" name="maQR" value="@maQR" class="form-control form-control-lg"
+                                   placeholder="Nhập hoặc quét mã QR trên vé..." required autofocus />
+                        </div>
+                    </div>
+                    <div class="col-sm-3 d-grid">
+                        <button type="submit" class="btn btn-beta-pink btn-lg">
+                            <i class="bi bi-check2-circle me-1"></i>Kiểm tra
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (ketQua != null)
+        {
+            <div class="card border-2 @(ketQua.HopLe ? "border-success" : "border-danger") shadow-sm">
+                <div class="card-header py-3 text-white @(ketQua.HopLe ? "bg-success" : "bg-danger") d-flex align-items-center gap-2">
+                    <i class="bi @(ketQua.HopLe ? "bi-check-circle-fill" : "bi-x-octagon-fill") fs-4"></i>
+                    <h5 class="fw-bold mb-0">@ketQua.ThongBao</h5>
+                </div>
+                @if (ketQua.MaVe > 0)
+                {
+                    <div class="card-body p-4">
+                        <div class="row g-3 small">
+                            <div class="col-sm-6">
+                                <span class="text-muted">Mã QR:</span>
+                                <div class="fw-bold text-dark">@ketQua.MaQR</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted">Đơn đặt vé:</span>
+                                <div>
+                                    <a asp-action="ChiTiet" asp-route-id="@ketQua.MaDatVe" class="fw-bold text-pink-bold">#@ketQua.MaDatVe</a>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted">Khách hàng:</span>
+                                <div class="fw-bold text-dark">@ketQua.TenKhachHang</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted">Phim:</span>
+                                <div class="fw-bold text-dark">@ketQua.TenPhim</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted">Phòng chiếu &amp; Ghế:</span>
+                                <div>
+                                    <strong>@ketQua.TenPhong</strong> • <span class="badge bg-danger fs-6">@ketQua.ViTriGhe</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted">Suất chiếu:</span>
+                                <div class="fw-bold text-pink-bold">@ketQua.GioBatDau.ToString(@"hh\:mm") - @ketQua.NgayChieu.ToString("dd/MM/yyyy")</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

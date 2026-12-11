@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package cinego.suatchieu;
+
+option csharp_namespace = "CineGo.Grpc.SuatChieu";
+
+// Hợp đồng gRPC Liên dịch vụ (East-West Service-to-Service) do DichVuQuanLySuatChieu (Python - Port 6053) cung cấp.
+// Được gọi trực tiếp qua gRPC bởi DichVuDatVe (C# - Port 6086) để kiểm tra, giữ ghế 10 phút và chốt/nhả ghế.
+service SuatChieuGrpc {
+  // Tự động giải phóng ghế giữ quá hạn, kiểm tra ghế trống và khóa ghế DangGiu trong 10 phút
+  rpc KiemTraVaGiuGhe (GiuGheRequest) returns (GiuGheReply);
+
+  // Chốt ghế sang DaDat (khi thanh toán thành công) hoặc trả ghế về Trong (khi hủy đơn / hoàn tiền)
+  rpc CapNhatTrangThaiGhe (CapNhatTrangThaiGheRequest) returns (CapNhatTrangThaiGheReply);
+
+  // Lấy thông tin tóm tắt Suất chiếu + Phim + Phòng chiếu phục vụ hiển thị đơn vé & vé điện tử QR
+  rpc LayTomTatSuatChieu (SuatChieuIdRequest) returns (TomTatSuatChieuReply);
+}
+
+message GiuGheRequest {
+  int32 ma_suat_chieu = 1;
+  repeated int32 danh_sach_ma_ghe_suat_chieu = 2;
+  int32 so_phut_giu = 3;
+  string correlation_id = 4;
+}
+
+message ThongTinGheGiu {
+  int32 ma_ghe_suat_chieu = 1;
+  int32 ma_ghe = 2;
+  string hang_ghe = 3;
+  int32 so_ghe = 4;
+  string loai_ghe = 5;
+  double gia_ve = 6;
+  string trang_thai = 7;
+  string thoi_gian_het_han = 8;
+}
+
+message GiuGheReply {
+  bool thanh_cong = 1;
+  string thong_bao = 2;
+  double tong_tien = 3;
+  repeated ThongTinGheGiu danh_sach_ghe = 4;
+}
+
+message CapNhatTrangThaiGheRequest {
+  repeated int32 danh_sach_ma_ghe_suat_chieu = 1;
+  string trang_thai_moi = 2; // "DaDat" hoặc "Trong"
+  string correlation_id = 3;
+}
+
+message CapNhatTrangThaiGheReply {
+  bool thanh_cong = 1;
+  int32 so_ghe_cap_nhat = 2;
+  string thong_bao = 3;
+}
+
+message SuatChieuIdRequest {
+  int32 ma_suat_chieu = 1;
+}
+
+message TomTatSuatChieuReply {
+  bool ton_tai = 1;
+  int32 ma_suat_chieu = 2;
+  int32 ma_phim = 3;
+  string ten_phim = 4;
+  string poster_phim = 5;
+  int32 ma_phong = 6;
+  string ten_phong = 7;
+  string ngay_chieu = 8;
+  string gio_bat_dau = 9;
+  string gio_ket_thuc = 10;
+}
